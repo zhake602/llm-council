@@ -43,6 +43,10 @@ const WORLD=[{n:'Город',best:0,m:1,hp:1,sky:[0xb3e6ff,0x126bed],g:['#22b455
  {n:'Зима',best:5,m:2,hp:1.4,sky:[0xe6eefb,0x7ea3da],g:['#dfeaf8','#c6d6ec','#f1f7ff'],tree:0xc9dcf0,d:'Метель. Бактерии крепче, ДНК вдвое больше.'},
  {n:'Организм',best:10,m:3,hp:1.9,sky:[0xff9a94,0x8c1238],g:['#d9566a','#c44459','#e66d7e'],tree:0xff8fa3,d:'Ты внутри тела. Самые живучие враги, ДНК втрое больше.'}];
 
+// что даёт каждый тренажёр, простыми словами
+const DOES={run:'бегаешь быстрее',hit:'бьёшь сильнее',hp:'больше здоровья',jump:'прыгаешь выше',def:'враги ранят слабее',en:'превращения держатся дольше',kn:'растёт уровень, открываются превращения',dna:'копится на улучшения в магазине'};
+const does=s=>STAT[s.stat][0]+(s.m>1?' ×'+s.m:'')+': '+DOES[s.stat];
+
 // ---------- звук ----------
 let ac;
 function snd(f,t=.12,type='square',to=f,v=.06){
@@ -301,11 +305,11 @@ function petTick(dt){const used=[];pack.forEach((p,i)=>{p.cd-=dt;const e=fight&&
   const g=p.g,s=Math.sin(p.w)*(p.mv||0);g.position.set(p.x,p.y+Math.abs(s)*.35+(g.wings?.5+Math.sin(time*4+i)*.2:0),p.z);g.rotation.y=p.dir;g.legs.forEach(l=>l.rotation.x=s*l.k*.8);g.head.rotation.z=Math.sin(time*2+i)*.06;if(g.tail)g.tail.rotation.y=Math.sin(time*8+i)*.4;if(g.wings)g.wings.forEach(w=>w.rotation.z=w.s*Math.sin(time*11)*.5)})}
 let egg=0,hatch=null;
 function openEgg(i){const E=EGGS[i];if(S.wins<E.cost||hatch)return;S.wins-=E.cost;let r=Math.random()*100,id=E.p[0][0],w=E.p[0][1];for(const[p,q]of E.p){if(r<q){id=p;w=q;break}r-=q}
-  S.pets[id]=(S.pets[id]||0)+1;save();shut();const o=W3.eggs[i];hatch={o,id,w,t:0,isNew:S.pets[id]===1};yaw=0;pitch=.25;P.dir=0;P.kx=P.kz=0}
-function hatchTick(dt){if(!hatch)return;const h=hatch,g=h.o.g;h.o.l.visible=false;h.t+=dt;
+  S.pets[id]=(S.pets[id]||0)+1;save();shut();const o=W3.eggs[i];hatch={o,id,w,t:0,isNew:S.pets[id]===1};P.dir=0;P.kx=P.kz=0}
+function hatchTick(dt){if(!hatch)return;const h=hatch,g=h.o.g;h.t+=dt;
   if(h.t<1.500){const q=h.t/1.500;g.rotation.z=Math.sin(h.t*34)*.22*q;g.position.y=1.700+Math.abs(Math.sin(h.t*17))*.6*q;g.scale.setScalar(1+q*.25);if(Math.floor(h.t*8)!==Math.floor((h.t-dt)*8))snd(300+q*500,.06,'square',500,.04)}
   else if(!h.pet){g.visible=false;const c=RARE(h.w);h.pet=makePet(h.id,{T,M,rbox});scene.add(h.pet);impact(h.o.x,4,h.o.z,2.200,PETS[h.id].c);burst(h.o.x,3,h.o.z,PETS[h.id].c2,26);shake=.4;kick=6;thump(.35,300);tune([523,659,784,1047]);cap((h.isNew?'':'Ещё один ')+PETS[h.id].n+(h.isNew?'! '+c[0]:': уровень '+S.pets[h.id]),2.400)}
-  else{const q=h.t-1.500;h.pet.position.set(h.o.x,2.200+Math.min(1,q*3)*1.200,h.o.z);h.pet.rotation.y=Math.PI+Math.sin(q*3)*.6;h.pet.scale.setScalar(Math.min(1,q*4)*1.700);if(q>2.200){scene.remove(h.pet);g.visible=true;g.rotation.z=0;g.position.y=1.700;g.scale.setScalar(1);h.o.l.visible=true;hatch=null;petBest();save()}}}
+  else{const q=h.t-1.500;h.pet.position.set(h.o.x,2.200+Math.min(1,q*3)*1.200,h.o.z);h.pet.rotation.y=Math.PI+Math.sin(q*3)*.6;h.pet.scale.setScalar(Math.min(1,q*4)*1.700);if(q>2.200){scene.remove(h.pet);g.visible=true;g.rotation.z=0;g.position.y=1.700;g.scale.setScalar(1);hatch=null;petBest();save()}}}
 
 // ---------- тренажёры: навык растёт сам, пока герой занимается ----------
 const nearSt=r=>{let b=null,d=r;for(const s of ST){const l=Math.hypot(P.x-s.x,P.z-s.z);if(l<d){d=l;b=s}}return b};
@@ -318,7 +322,7 @@ function use(st){P.armed=false;if(lvl()<st.need){cap('Нужен уровень 
   mode='study';P.pw=null;P.at=st;P.sit=st.id==='desk';Object.assign(P,{x:st.x,z:st.z,y:0,vy:0,air:false,slam:false,dir:st.ry,kx:0,kz:0,punch:0,inv:0,mov:0});tick=0;$('hud').classList.add('sit');$('hud').classList.remove('busy');$('cap').classList.remove('on');$('info').classList.remove('on');
   st.f?fact(st.n,st.f):nextFact();snd(400,.15,'triangle',800);hud()}
 function openStudy(){if(canStudy())use(nearSt(6.500)||ST[0])}
-function closeStudy(){const s=P.at,o=s.out||9;P.at=null;P.sit=false;P.armed=false;P.y=0;P.x=s.x+Math.sin(s.ry)*o;P.z=s.z+Math.cos(s.ry)*o;P.dir=yaw=s.out<0?s.ry+Math.PI:s.ry;P.inv=2;hold=jumpHold=false;hero.rotation.set(0,P.dir,0);$('hud').classList.remove('sit');mode='play';save();hud()}
+function closeStudy(){const s=P.at,o=s.out||9;P.at=null;P.sit=false;P.armed=false;P.y=0;P.x=s.x+Math.sin(s.ry)*o;P.z=s.z+Math.cos(s.ry)*o;P.dir=s.out<0?s.ry+Math.PI:s.ry;P.inv=2;hold=jumpHold=false;hero.rotation.set(0,P.dir,0);$('hud').classList.remove('sit');mode='play';save();hud()}
 // вход на площадку включает тренажёр, магазин, портал, сундук или колесо
 function step(){if(F.on||hatch||P.y>1)return;const s=nearSt(3.400),p=PADS.find(p=>Math.hypot(P.x-p.x,P.z-p.z)<p.r);
   if(!s&&!p){P.armed=true;return}if(!P.armed)return;P.armed=false;if(s)use(s);else if(p.wheel)spin();else if(p.field)goField();else{egg=p.egg??egg;openTab(p.tab)}}
@@ -353,7 +357,7 @@ const TABS={
  egg:{n:'Яйцо',c:'#1fa8e8',rows:()=>{const E=EGGS[egg];return[['cup','#ffc414','Открыть яйцо','Повторный питомец поднимает уровень',E.cost+(E.cost===3?' победы':' побед'),S.wins>=E.cost,()=>openEgg(egg)],...E.p.map(([id,w])=>[petIcon(PETS[id]),hex(PETS[id].c),PETS[id].n,RARE(w)[0]+', сила ×'+dec(PETS[id].m)+(S.pets[id]?'. У тебя уровень '+S.pets[id]:''),w+'%',null])]}},
  bag:{n:'Рюкзак',c:'#f08a12',rows:()=>[...Object.keys(S.pets).sort((a,b)=>petPow(b)-petPow(a)).map(id=>{const on=S.eq.includes(id);return[petIcon(PETS[id]),hex(PETS[id].c),PETS[id].n,'Уровень '+S.pets[id]+', сила ×'+dec(petPow(id)),on?'Убрать':S.eq.length<3?'Взять':'Уже трое',on||S.eq.length<3,()=>{S.eq=on?S.eq.filter(x=>x!==id):[...S.eq,id];petSync();save();fill()}]}),...POW.map(p=>[p,p.c,p.n,p.d,S.k<p.k?p.k+' знаний':P.pw===p.id?'Выключить':'Включить',S.k>=p.k,()=>{shut();if(mode==='study')closeStudy();setPow(p.id)}])]},
  re:{n:'Возрождение',c:'#1aa9e6',rows:()=>[['re','#1aa9e6',LOOK[S.reb+1]?'Новый вид: '+LOOK[S.reb+1].toLowerCase():'Ещё сильнее','Учёба ×'+(S.reb+2)+' навсегда. Знания и этапы начнутся с нуля, всё остальное останется.',S.k>=need()?'Возродиться':Math.floor(S.k)+' / '+need(),S.k>=need(),()=>{S.reb++;S.k=0;wave=S.wave=1;dress();clearField();P.pw=null;P.hp=maxHp();P.en=maxEn();save();shut();if(mode==='study')closeStudy();home();yaw=Math.PI;pitch=.15;snap=true;impact(P.x,4,P.z,3,0xffe060);shock(P.x,P.z,16,0xffd23a);burst(P.x,3,P.z,0xffd23a,40);cap(LOOK[S.reb]?'Новый вид: '+LOOK[S.reb]:'Возрождение ×'+(S.reb+1),2.500);tune([392,523,659,784,1047])}]]},
- tp:{n:'Тренажёры',c:'#b023e6',rows:()=>ST.map(s=>[s.ic,'#'+s.c.toString(16).padStart(6,'0'),s.n,STAT[s.stat][0]+(S.tr[s.stat]!=null?', уровень '+tl(s.stat)+'. '+STAT[s.stat][1]:s.m>1?' ×'+s.m+': '+STAT.kn[1]:': '+STAT[s.stat][1]),lvl()<s.need?'Уровень '+s.need:'Начать',lvl()>=s.need,()=>{shut();if(mode==='study')closeStudy();use(s)}])},
+ tp:{n:'Тренажёры',c:'#b023e6',rows:()=>ST.map(s=>[s.ic,'#'+s.c.toString(16).padStart(6,'0'),s.n,does(s)+'.'+(S.tr[s.stat]!=null?' Уровень '+tl(s.stat)+', '+STAT[s.stat][1]+'.':''),lvl()<s.need?'Уровень '+s.need:'Начать',lvl()>=s.need,()=>{shut();if(mode==='study')closeStudy();use(s)}])},
  world:{n:'Миры',c:'#16b85a',rows:()=>WORLD.map((w,i)=>['world',w.g[1],w.n,w.d,S.world===i?'Ты здесь':S.best>=w.best?'Войти':'Пройди этап '+w.best,S.world!==i&&S.best>=w.best,()=>{S.world=i;setWorld();clearField();P.pw=null;save();shut();if(mode==='study')closeStudy();home();cap(w.n,1.800);tune([392,523,659])}])},
  gift:{n:'Награды',c:'#f2b90c',rows:()=>{const d=10+lvl()*5,k=rate()*15,w=giftIn();return[['gift','#f2b90c','Подарок','+'+d+' ДНК и +'+k+' знаний. Новый каждые 3 минуты.',w?clock(w):'Забрать',!w,()=>{S.gift=Date.now();S.dna+=d;shut();gain(k);save();cap('+'+d+' ДНК!',1.500);tune([523,659,784])}]]}}};
 function fill(){const t=TABS[tab],b=$('shBody'),y=$('shop').scrollTop;$('shop').style.setProperty('--c',t.c);$('shTitle').textContent=tab==='egg'?EGGS[egg].n:t.n;b.textContent='';
@@ -379,9 +383,9 @@ function hud(){
   $('enFill').style.transform=`scaleX(${clamp(P.en/me,0,1)})`;txt('enTxt','АТФ '+Math.floor(P.en));
   $('knFill').style.transform=`scaleX(${clamp((S.k-a)/need1,0,1)})`;const sk=sit&&P.at&&S.tr[P.at.stat]!=null?P.at.stat:null;if(sk){const t=tl(sk),a=8*t*t,b=8*(t+1)*(t+1);$('knFill').style.transform=`scaleX(${clamp((S.tr[sk]-a)/(b-a),0,1)})`;txt('knTxt',STAT[sk][0]+': '+short(S.tr[sk]));txt('lvTxt','Уровень '+t);txt('lvNum',Math.floor(S.tr[sk]-a)+'/'+(b-a))}else{txt('knTxt',sit&&P.at&&P.at.stat==='dna'?'ДНК: '+short(S.dna):'Знания: '+short(S.k));txt('lvTxt',sit?'Уровень '+L:'Уровень '+L+' · знания '+short(S.k));txt('lvNum',Math.floor(S.k-a)+'/'+need1)}
   txt('cDna',short(S.dna));txt('cWin',short(S.wins));txt('cReb',short(S.reb));const at=sit&&P.at,tx=v=>v%1?v.toFixed(1).replace('.',','):short(v),rs=at&&at.stat!=='kn'?at.stat==='dna'?trRate()*at.m:trRate():rate()*(at?at.m:1);if(at)txt('knTxt',$('knTxt').textContent.split(' (')[0]+' (+'+tx(rs)+' в сек.)');
-  txt('hint',sit?P.at?P.at.n:'':F.on?fight?'Этап '+wave+' · врагов '+(foes.length+queue.length):'Вперёд, к воротам!':S.k<40?'Сядь за парту':S.best<1?'Иди на поле битвы':'');show('hint',!!$('hint').textContent);
+  const hs=!sit&&!F.on&&mode==='play'?nearSt(9):null;txt('hint',sit?P.at?does(P.at):'':hs?does(hs):F.on?fight?'Этап '+wave+' · врагов '+(foes.length+queue.length):'Вперёд, к воротам!':S.k<40?'Сядь за парту':S.best<1?'Иди на поле битвы':'');show('hint',!!$('hint').textContent);
   POW.forEach(p=>{const b=$('p-'+p.id),lk=S.k<p.k,s=b.lastChild,t=lk?p.k+' зн.':p.n,c='stud '+(lk?'locked':P.pw===p.id?'on':P.en<12?'low':'');if(b.className!==c)b.className=c;const vis=!lk||!sit&&!F.on&&p===nextPow();if(b.hidden===vis)b.hidden=!vis;if(s.textContent!==t){s.textContent=t;b.setAttribute('aria-label',p.n+(lk?', нужно знаний: '+p.k:''))}});
-  const ns=nearSt(6.500);txt('bDesk',sit?'Встать':ns&&ns.id!=='desk'?'Качаться':'Учиться');show('bDesk',!F.on);txt('bWave',F.on?'В город':'В бой');show('bWave',!fight);$('hud').classList.toggle('field',F.on);$('m-gift').classList.toggle('new',!giftIn());$('m-re').classList.toggle('new',S.k>=need());
+  const ns=nearSt(6.500);txt('bDesk',ns&&ns.id!=='desk'?'Качаться':'Учиться');show('bDesk',!F.on&&!sit);txt('bWave',F.on?'В город':'В бой');show('bWave',!fight);$('hud').classList.toggle('field',F.on);$('m-gift').classList.toggle('new',!giftIn());$('m-re').classList.toggle('new',S.k>=need());
   const b=foes.find(e=>e.t===BOSS);show('bossBar',!!b&&!sit&&!$('info').classList.contains('on'));if(b)$('bossFill').style.transform=`scaleX(${clamp(b.hp/b.max,0,1)})`}
 tap('bDesk',()=>mode==='study'?closeStudy():openStudy());tap('bWave',()=>F.on?leave():goField());
 // весь экран: включается сам по кнопке «Играть», где браузер разрешает
@@ -392,7 +396,7 @@ tap('bPause',pause);
 const mute=()=>$('bSound').classList.toggle('muted',S.mute);tap('bSound',()=>{S.mute=!S.mute;mute();save()});mute();
 
 // ---------- управление ----------
-const keys={},stick={x:0,y:0,id:null};let yaw=0,pitch=.4,look=null,lookT=0,hold=false,jumpHold=false;
+const keys={},stick={x:0,y:0,id:null};let yaw=0,pitch=.4,look=null,hold=false,jumpHold=false;
 const map={KeyW:'u',ArrowUp:'u',KeyS:'d',ArrowDown:'d',KeyA:'l',ArrowLeft:'l',KeyD:'r',ArrowRight:'r'};
 addEventListener('keydown',e=>{if(mode==='menu'){if(e.code==='Escape')shut();return}if(mode==='study'){if(!e.repeat&&(map[e.code]||e.code==='Space'||e.code==='KeyE')){closeStudy();e.preventDefault()}return}if(mode!=='play')return;if(map[e.code])keys[map[e.code]]=1;else if(e.code==='Space'){jumpHold=true;jump()}else if(e.code==='KeyF')hold=true;else if(e.code==='KeyE')openStudy();else if(e.code==='Escape')pause();else if(e.code==='Enter')goField();else if(/^Digit[1-6]$/.test(e.code)&&!e.repeat)setPow(POW[e.code[5]-1].id);else return;e.preventDefault()});
 addEventListener('keyup',e=>{if(map[e.code])keys[map[e.code]]=0;if(e.code==='Space')jumpHold=false;if(e.code==='KeyF')hold=false});
@@ -404,10 +408,10 @@ const mv=e=>{if(e.pointerId!==stick.id)return;const r=st.getBoundingClientRect()
 st.addEventListener('pointerdown',e=>{stick.id=e.pointerId;st.setPointerCapture(e.pointerId);mv(e)});st.addEventListener('pointermove',mv);
 const se=e=>{if(e.pointerId===stick.id){stick.id=null;stick.x=stick.y=0;st.firstElementChild.style.transform=''}};st.addEventListener('pointerup',se);st.addEventListener('pointercancel',se);
 const press=(id,on,off)=>{const b=$(id);b.addEventListener('pointerdown',e=>{e.preventDefault();b.setPointerCapture(e.pointerId);on()});for(const t of['pointerup','pointercancel'])b.addEventListener(t,off)};
-press('bHit',()=>hold=true,()=>hold=false);press('bJump',()=>{jumpHold=true;jump()},()=>jumpHold=false);
+press('bHit',()=>hold=true,()=>hold=false);press('bJump',()=>{if(mode==='study')closeStudy();jumpHold=true;jump()},()=>jumpHold=false);
 const cv=$('c');
 cv.addEventListener('pointerdown',e=>{if(look)return;look={id:e.pointerId,x:e.clientX,y:e.clientY,m:0};cv.setPointerCapture(e.pointerId)});
-cv.addEventListener('pointermove',e=>{if(!look||look.id!==e.pointerId)return;const dx=e.clientX-look.x,dy=e.clientY-look.y;look.x=e.clientX;look.y=e.clientY;look.m+=Math.abs(dx)+Math.abs(dy);yaw-=dx*.0065;pitch=clamp(pitch+dy*.004,.05,1.100);lookT=1.500});
+cv.addEventListener('pointermove',e=>{if(!look||look.id!==e.pointerId)return;const dx=e.clientX-look.x,dy=e.clientY-look.y;look.x=e.clientX;look.y=e.clientY;look.m+=Math.abs(dx)+Math.abs(dy);yaw-=dx*.0065;pitch=clamp(pitch+dy*.004,.05,1.100)});
 const le=e=>{if(look&&look.id===e.pointerId){if(look.m<8&&e.type==='pointerup'&&e.pointerType==='mouse')attack();look=null}};cv.addEventListener('pointerup',le);cv.addEventListener('pointercancel',le);
 
 // ---------- физика ----------
@@ -424,8 +428,8 @@ function play(dt){
   const sp=P.pw==='spark'?37:P.pw==='giant'?25:P.pw==='balloon'?17:22,SP=sp*(1+Math.min(.6,tl('run')*.02));
   const sn=Math.sin(yaw),cs=Math.cos(yaw),mx=sn*iy-cs*ix,mz=cs*iy+sn*ix;
   P.x+=(mx*SP+P.kx)*dt;P.z+=(mz*SP+P.kz)*dt;const f=Math.exp(-7*dt);P.kx*=f;P.kz*=f;
-  if(mov>.1){if(P.punch<=0)P.dir=turn(P.dir,Math.atan2(mx,mz),1-Math.exp(-14*dt));P.walk+=dt*sp*.72/P.size;if(lookT<=0)yaw-=ix*dt*.9}
-  lookT-=dt;P.mov=mov;
+  if(mov>.1){if(P.punch<=0)P.dir=turn(P.dir,Math.atan2(mx,mz),1-Math.exp(-14*dt));P.walk+=dt*sp*.72/P.size}
+  P.mov=mov;
   const bal=P.pw==='balloon'&&!P.slam;P.vy-=(bal?20:P.pw==='giant'?75:62)*dt;if(bal&&jumpHold&&P.y<14)P.vy=Math.min(9,P.vy+48*dt);if(bal)P.vy=Math.max(P.vy,-7);
   P.y+=P.vy*dt;if(P.y<=0){if(P.air&&(P.slam||P.pw==='giant')){const g=P.pw==='giant';shock(P.x,P.z,g?13:12,0xffffff);area(P.x,P.z,g?11:10,power()*(P.slam?3:1.800),30);shake=.7;snd(110,.35,'sawtooth',35,.12)}P.y=0;P.vy=0;P.air=false;P.slam=false}else P.air=true;
   if(P.hitFn&&(P.hitT-=dt)<=0){const f=P.hitFn;P.hitFn=null;f()}if((P.hitsT-=dt)<0&&P.hits){P.hits=0;$('combo').classList.remove('on')}
@@ -517,6 +521,7 @@ let bT=0;
 let slow=0,Q=0;
 function tune3d(raw){if(raw>.5||document.hidden)return;slow=lerp(slow,raw>.03?1:0,.02);if(slow>.8&&Q<3){Q++;slow=0;W=0;if(Q===2){sun.shadow.mapSize.set(1024,1024);sun.shadow.map?.dispose();sun.shadow.map=null}if(Q===3)sun.castShadow=false}}
 function scenery(dt){const G=GEAR;W3.fire.uniforms.t.value=time;FD.tick(time);ST.forEach(s=>s.lab.visible=mode!=='title'&&P.at!==s&&Math.hypot(cam.position.x-s.x,cam.position.z-s.z)>16);
+  W3.eggs.forEach(e=>e.l.visible=mode!=='title'&&hatch?.o!==e&&Math.hypot(cam.position.x-e.x,cam.position.z-e.z)>18);
   W3.swirl.uniforms.t.value=time;W3.glows.forEach((g,i)=>g.material.opacity=.45+Math.sin(time*2.400+i)*.18);
   G.cells.forEach((c,i)=>{const a=time*.7+i*1.257;c.position.set(Math.cos(a)*4.200,7.200+Math.sin(time*1.500+i)*.6,Math.sin(a)*2.600-1);c.rotation.y=a});G.helix.rotation.y=time*1.200;G.brain.rotation.y=time*.8;G.brain.position.y=10.600+Math.sin(time*1.800)*.3;
   if(!P.at||P.at.id!=='bell')G.bell.position.set(0,4.900,-2.600);if(!P.at||P.at.id!=='bag')G.bag.rotation.x*=.95;
@@ -524,7 +529,7 @@ function scenery(dt){const G=GEAR;W3.fire.uniforms.t.value=time;FD.tick(time);ST
   // стрелки ведут к парте, а потом к тренажёрам, которые ещё не пробовали
   const t=mode==='play'&&!fight&&!hatch?(F.on?{x:FD.X,z:(F.i+1)*FD.SEG+8}:S.k<40?ST[0]:S.best<1?{x:0,z:16}:ST.find(s=>S.tr[s.stat]===0&&lvl()>=s.need)):null,dx=t?t.x-P.x:0,dz=t?t.z-P.z:0,l=Math.hypot(dx,dz);
   W3.arrows.forEach((a,i)=>{const d=2.500+((i+time*1.200)%8)*3.400;a.visible=!!t&&d<l-3;if(a.visible){a.position.x=P.x+dx/l*d;a.position.z=P.z+dz/l*d;a.rotation.y=Math.atan2(dx,dz);a.material.opacity=Math.min(1,(d-2)/3,(29.700-d)/4)}});
-  if((bT-=dt)<0){bT=mode==='title'?.2:1.5;ST.forEach(s=>s.lab.set(s.n,lvl()<s.need?'Нужен уровень '+s.need:s.stat==='kn'?'Знания ×'+s.m:s.stat==='dna'?'Копит ДНК':STAT[s.stat][0]+' '+tl(s.stat)));
+  if((bT-=dt)<0){bT=mode==='title'?.2:1.5;ST.forEach(s=>s.lab.set(s.n,lvl()<s.need?'С уровня '+s.need+': '+STAT[s.stat][0].toLowerCase():does(s)));
     W3.chestLab.set('Подарок',giftIn()?'через '+Math.ceil(giftIn()/60e3)+' мин':'Забери!');W3.wheelLab.set('Колесо удачи',spinIn()?'через '+Math.ceil(spinIn()/60e3)+' мин':'Бесплатно!');
     const d={rec:[['Лучший этап',''+S.best],['Всего побед',short(S.won)],['Уровень',''+lvl()],['Знания',short(S.k)],['ДНК',short(S.dna)],['Возрождений',''+S.reb],['Мир',WORLD[S.world].n]],tr:Object.keys(S.tr).map(k=>[STAT[k][0],'ур. '+tl(k)])},j=JSON.stringify(d);if(j!==scenery.j){scenery.j=j;W3.boards.forEach(b=>b.draw(d))}}}
 
