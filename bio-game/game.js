@@ -377,13 +377,18 @@ function hud(){
   const mh=maxHp(),me=maxEn(),L=lvl(),a=lvStart(L),need1=lvStart(L+1)-a,sit=mode==='study'||mode==='menu'&&from==='study';
   $('hpFill').style.transform=`scaleX(${clamp(P.hp/mh,0,1)})`;txt('hpTxt','Здоровье '+Math.max(0,Math.ceil(P.hp)));
   $('enFill').style.transform=`scaleX(${clamp(P.en/me,0,1)})`;txt('enTxt','АТФ '+Math.floor(P.en));
-  $('knFill').style.transform=`scaleX(${clamp((S.k-a)/need1,0,1)})`;const sk=sit&&P.at&&S.tr[P.at.stat]!=null?P.at.stat:null;if(sk){const t=tl(sk),a=8*t*t,b=8*(t+1)*(t+1);$('knFill').style.transform=`scaleX(${clamp((S.tr[sk]-a)/(b-a),0,1)})`;txt('knTxt',STAT[sk][0]+': '+short(S.tr[sk]));txt('lvTxt','Уровень '+t);txt('lvNum',Math.floor(S.tr[sk]-a)+'/'+(b-a))}else{txt('knTxt',sit&&P.at&&P.at.stat==='dna'?'ДНК: '+short(S.dna):'Знания: '+short(S.k));txt('lvTxt','Уровень '+L);txt('lvNum',Math.floor(S.k-a)+'/'+need1)}
+  $('knFill').style.transform=`scaleX(${clamp((S.k-a)/need1,0,1)})`;const sk=sit&&P.at&&S.tr[P.at.stat]!=null?P.at.stat:null;if(sk){const t=tl(sk),a=8*t*t,b=8*(t+1)*(t+1);$('knFill').style.transform=`scaleX(${clamp((S.tr[sk]-a)/(b-a),0,1)})`;txt('knTxt',STAT[sk][0]+': '+short(S.tr[sk]));txt('lvTxt','Уровень '+t);txt('lvNum',Math.floor(S.tr[sk]-a)+'/'+(b-a))}else{txt('knTxt',sit&&P.at&&P.at.stat==='dna'?'ДНК: '+short(S.dna):'Знания: '+short(S.k));txt('lvTxt',sit?'Уровень '+L:'Уровень '+L+' · знания '+short(S.k));txt('lvNum',Math.floor(S.k-a)+'/'+need1)}
   txt('cDna',short(S.dna));txt('cWin',short(S.wins));txt('cReb',short(S.reb));const at=sit&&P.at,tx=v=>v%1?v.toFixed(1).replace('.',','):short(v),rs=at&&at.stat!=='kn'?at.stat==='dna'?trRate()*at.m:trRate():rate()*(at?at.m:1);if(at)txt('knTxt',$('knTxt').textContent.split(' (')[0]+' (+'+tx(rs)+' в сек.)');
   txt('hint',sit?P.at?P.at.n:'':F.on?fight?'Этап '+wave+' · врагов '+(foes.length+queue.length):'Вперёд, к воротам!':S.k<40?'Сядь за парту':S.best<1?'Иди на поле битвы':'');show('hint',!!$('hint').textContent);
   POW.forEach(p=>{const b=$('p-'+p.id),lk=S.k<p.k,s=b.lastChild,t=lk?p.k+' зн.':p.n,c='stud '+(lk?'locked':P.pw===p.id?'on':P.en<12?'low':'');if(b.className!==c)b.className=c;const vis=!lk||!sit&&!F.on&&p===nextPow();if(b.hidden===vis)b.hidden=!vis;if(s.textContent!==t){s.textContent=t;b.setAttribute('aria-label',p.n+(lk?', нужно знаний: '+p.k:''))}});
   const ns=nearSt(6.500);txt('bDesk',sit?'Встать':ns&&ns.id!=='desk'?'Качаться':'Учиться');show('bDesk',!F.on);txt('bWave',F.on?'В город':'В бой');show('bWave',!fight);$('hud').classList.toggle('field',F.on);$('m-gift').classList.toggle('new',!giftIn());$('m-re').classList.toggle('new',S.k>=need());
   const b=foes.find(e=>e.t===BOSS);show('bossBar',!!b&&!sit&&!$('info').classList.contains('on'));if(b)$('bossFill').style.transform=`scaleX(${clamp(b.hp/b.max,0,1)})`}
-tap('bDesk',()=>mode==='study'?closeStudy():openStudy());tap('bWave',()=>F.on?leave():goField());const fsOk=document.fullscreenEnabled||document.webkitFullscreenEnabled;$('bFull').hidden=!fsOk;tap('bFull',()=>{try{const d=document,e=d.documentElement,p=d.fullscreenElement||d.webkitFullscreenElement?(d.exitFullscreen||d.webkitExitFullscreen).call(d):(e.requestFullscreen||e.webkitRequestFullscreen).call(e);p?.catch?.(()=>$('bFull').hidden=true)}catch(e){$('bFull').hidden=true}});tap('bPause',pause);
+tap('bDesk',()=>mode==='study'?closeStudy():openStudy());tap('bWave',()=>F.on?leave():goField());
+// весь экран: включается сам по кнопке «Играть», где браузер разрешает
+const fsOn=()=>document.fullscreenElement||document.webkitFullscreenElement;$('bFull').hidden=!(document.fullscreenEnabled||document.webkitFullscreenEnabled);
+function full(on){if($('bFull').hidden||!!fsOn()===on)return;const no=()=>$('bFull').hidden=true;try{const d=document,e=d.documentElement;(on?(e.requestFullscreen||e.webkitRequestFullscreen).call(e,{navigationUI:'hide'}):(d.exitFullscreen||d.webkitExitFullscreen).call(d))?.catch?.(on?no:()=>{})}catch(e){no()}}
+tap('bFull',()=>full(!fsOn()));for(const t of['fullscreenchange','webkitfullscreenchange'])document.addEventListener(t,()=>$('bFull').classList.toggle('on',!!fsOn()));
+tap('bPause',pause);
 const mute=()=>$('bSound').classList.toggle('muted',S.mute);tap('bSound',()=>{S.mute=!S.mute;mute();save()});mute();
 
 // ---------- управление ----------
@@ -550,7 +555,7 @@ dress();P.hp=maxHp();const old=S.k>0||S.wave>1||S.dna>0||S.reb>0;
 $('bStart').disabled=false;$('bStart').textContent=old?'Продолжить':'Играть';$('bReset').hidden=!old;
 function begin(){wakeAudio();$('title').hidden=true;$('hud').hidden=false;wave=ck();dress();petSync();home();P.hp=maxHp();P.en=maxEn();mode='play';hud();document.activeElement?.blur();
   if(S.k===0)info('Сначала за парту','Знания растут сами. Потом иди на поле битвы.',4)}
-$('bStart').onclick=begin;
+$('bStart').onclick=()=>{full(true);begin()};
 $('bReset').onclick=()=>modal('Начать заново?','Обнулится всё: знания, питомцы, победы и облик.',[['Оставить','go',()=>{}],['Обнулить','soft',()=>{S=blank();save();mute();setWorld();begin()}]]);
 window.claude?.hot?.snapshot?.(()=>S);
 requestAnimationFrame(frame);
