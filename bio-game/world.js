@@ -175,6 +175,17 @@ let wheel,wheelLab;
   mesh(SPH,M(0xffffff),0,8.500,.4,1,1,.5);const c=mesh(new T.ConeGeometry(.8,1.800,4),M(0xffe14a,NEON(0xc08000)),0,14.900,.6);c.rotation.x=PI});wheelLab=label('Колесо удачи','','#ffe14a',1.200);wheelLab.position.set(0,18.300,0);d.add(wheelLab);solids.push([x,z+1,4]);PADS.push({x,z:z-7,r:2.800,wheel:true})}
 for(const p of PADS)if(p.tab!=='world'){const g=new T.Group();g.position.set(p.x,0,p.z);live.add(g);mesh(CYL,M(0xffd21f,NEON(0xc09000)),0,.1,0,p.r,.2,p.r,g,false);aura(0xffd21f,p.r,2.400,g)}
 
+// ---------- яйца и ворота на поле битвы ----------
+const eggs=EGGS.map((E,i)=>{const d=frame(E.x,E.z,PI,d=>{sbox(0x59617a,0,.5,0,5,1,5);sbox(0xffffff,0,1.250,0,3.800,.5,3.800);box(E.c2,0,1.550,0,3.200,.2,3.200,NEON(E.c2))}),g=new T.Group();g.position.y=1.700;d.add(g);
+  const m=new T.MeshStandardMaterial({color:E.c,roughness:.25,envMapIntensity:.9});mesh(new T.LatheGeometry([[0,0],[.8,.12],[1.350,.7],[1.500,1.450],[1.250,2.350],[.75,3.050],[.3,3.350],[0,3.400]].map(p=>new T.Vector2(...p)),28),m,0,0,0,1,1,1,g);
+  for(let k=0;k<11;k++){const a=k*2.400,y=.6+k*.22,r=y<1.500?1.250+(y-.6)*.25:1.500-(y-1.500)*.42;const s=mesh(SPH,M(E.c2,i===2?NEON(E.c2):{}),Math.cos(a)*r,y,Math.sin(a)*r,.28,.28,.28,g,false);s.scale.multiplyScalar(i===2?.6:1)}
+  halo(E.c2,0,2.500,0,11,d).material.opacity=.4;const l=label(E.n,E.cost+(E.cost===3?' победы':' побед'),'#fff',1.050);l.position.set(0,8,0);d.add(l);solids.push([E.x,E.z,2.600]);PADS.push({x:E.x,z:E.z-5,r:2.300,tab:'egg',egg:i});return{g,l,x:E.x,z:E.z}});
+const fire=swirl.clone();fire.fragmentShader=swirl.fragmentShader.replace('vec3(.93,.22,.95),vec3(.30,.03,.62)','vec3(1.,.62,.1),vec3(.75,.06,.03)');
+{const d=frame(0,19,PI,d=>{for(const a of[-5.500,5.500]){sbox(0xd8323c,a,5.500,0,2,11,2);ball(0xffc31f,a,11.800,0,.9,.9,.9,NEON(0xffa000))}sbox(0xffc31f,0,11,0,13,1.600,2.200);sbox(0x59617a,0,.15,0,14,.3,4);mesh(new T.PlaneGeometry(9,10),fire,0,5.300,0,1,1,1,d,false)});halo(0xff8030,0,5.500,1.500,20,d);const l=label('Поле битвы','Копи победы!','#ffdf5a',1.200);l.position.set(0,14.800,0);d.add(l);solids.push([-5.500,19,1.300],[5.500,19,1.300]);PADS.push({x:0,z:18,r:3.200,field:true})}
+for(const p of PADS)if(p.egg!=null){const g=new T.Group();g.position.set(p.x,0,p.z);live.add(g);mesh(CYL,M(0xffd21f,NEON(0xc09000)),0,.1,0,p.r,.2,p.r,g,false);aura(0xffd21f,p.r,2.400,g)}
+// книга на парте меняет цвет вместе с купленной
+const book=new T.Mesh(rbox(1.300,.2,1.650),new T.MeshStandardMaterial({color:0x2fae5e,roughness:.4}));book.position.set(.9,3.480,-48.200);live.add(book);
+
 // ---------- большие доски ----------
 const boards=[];
 function big(x,z,ry,c,title,draw){const cn=document.createElement('canvas');cn.width=640;cn.height=560;const t=new T.CanvasTexture(cn);t.colorSpace=T.SRGBColorSpace;t.anisotropy=8;
@@ -189,7 +200,7 @@ big(47,61,PI,0x2fae4e,'Превращения',g=>POW.forEach((p,i)=>row(g,i,p.n
 
 // ---------- стрелки-подсказки ----------
 const ar=new T.Shape();[[-.35,-1],[.35,-1],[.35,.2],[.9,.2],[0,1.300],[-.9,.2],[-.35,.2]].forEach((p,i)=>i?ar.lineTo(...p):ar.moveTo(...p));
-const AG=new T.ShapeGeometry(ar);AG.rotateX(PI/2);const arrows=[];for(let i=0;i<8;i++){const o=new T.Mesh(AG,new T.MeshBasicMaterial({color:0xffffff,side:T.DoubleSide,transparent:true}));o.position.y=.25;o.scale.setScalar(1.100);live.add(o);arrows.push(o)}
+const AG=new T.ShapeGeometry(ar);AG.rotateX(PI/2);const arrows=[];for(let i=0;i<8;i++){const o=new T.Mesh(AG,new T.MeshBasicMaterial({color:0xffffff,side:T.DoubleSide,transparent:true}));o.position.y=.25;o.scale.setScalar(1.100);scene.add(o);arrows.push(o)}
 
 // ---------- склейка неподвижных деталей: тысячи деталей рисуются за десятки вызовов ----------
 function weld(root){root.updateMatrixWorld(true);const by=new Map(),nm=new T.Matrix3(),v=new T.Vector3();root.traverse(o=>{if(o.isMesh){const k=o.material.uuid+o.castShadow;if(!by.has(k))by.set(k,[]);by.get(k).push(o)}});
@@ -205,4 +216,6 @@ weld(stat);weld(town);
 
 function theme(i){const w=WORLD[i];town.visible=i<2;base.material.color.set([0x4fbf4f,0xe4edf8,0xb8324c][i]);path.color.set([0x8e97ad,0xa9b8d4,0xc9566e][i]);grass.color.set([0x63cf2a,0xf0f5ff,0xf08296][i]);grass2.color.set([0x57bd24,0xdde8f8,0xe5728a][i]);
   LV.forEach((c,j)=>M(c).color.set(i?w.tree:c).multiplyScalar(i?1-j*.08:1))}
-return{solids,rects,LIM,DESK,ST,PADS,PRIZE,parts,glows,swirl,boards,arrows,theme,rbox,town,get wheel(){return wheel},wheelLab,chestLab,chestHalo,get lid(){return lid}}}
+const into=(g,f)=>{const o=cur;cur=g;f();cur=o};
+const visible=v=>{stat.visible=live.visible=base.visible=v;if(!v)town.visible=false};
+return{SM,floor,sbox,weld,label,aura,into,visible,eggs,fire,book,solids,rects,LIM,DESK,ST,PADS,PRIZE,parts,glows,swirl,boards,arrows,theme,rbox,town,get wheel(){return wheel},wheelLab,chestLab,chestHalo,get lid(){return lid}}}
