@@ -528,9 +528,13 @@ function scenery(dt){const G=GEAR;W3.fire.uniforms.t.value=time;FD.tick(time);ST
     W3.chestLab.set('Подарок',giftIn()?'через '+Math.ceil(giftIn()/60e3)+' мин':'Забери!');W3.wheelLab.set('Колесо удачи',spinIn()?'через '+Math.ceil(spinIn()/60e3)+' мин':'Бесплатно!');
     const d={rec:[['Лучший этап',''+S.best],['Всего побед',short(S.won)],['Уровень',''+lvl()],['Знания',short(S.k)],['ДНК',short(S.dna)],['Возрождений',''+S.reb],['Мир',WORLD[S.world].n]],tr:Object.keys(S.tr).map(k=>[STAT[k][0],'ур. '+tl(k)])},j=JSON.stringify(d);if(j!==scenery.j){scenery.j=j;W3.boards.forEach(b=>b.draw(d))}}}
 
-const eye=new T.Vector3(0,6,-10),tgt=new T.Vector3(),lk=new T.Vector3(0,4,-26);let W=0,Hh=0,offs='',snap=false;
+// приложение на айфоне ужимает страницу под вырез и верхнюю панель: рисуем сцену и под ними, кнопки остаются внутри
+const IOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||/Mac/.test(navigator.platform)&&navigator.maxTouchPoints>1;let bx=0,bt=0,bb=0;
+function bleed(w,h){bx=bt=bb=0;if(!IOS)return;const a=Math.max(screen.width,screen.height),b=Math.min(screen.width,screen.height),x=((w>h?a:b)-w)/2,y=(w>h?b:a)-h;if(x>=0&&x<=80&&y>=0&&y<=170){bx=Math.ceil(x);bt=Math.ceil(y);bb=y>0?Math.min(40,bt):0}}
+const view=(w,h,dy)=>cam.setViewOffset(w,h,-bx,dy-bt,w+2*bx,h+bt+bb);
+const eye=new T.Vector3(0,6,-10),tgt=new T.Vector3(),lk=new T.Vector3(0,4,-26);let W=0,Hh=0,offs='-',snap=false;
 function camera(dt){
-  const w=innerWidth,h=innerHeight,port=h>w;if(w!==W||h!==Hh){W=w;Hh=h;ren.setPixelRatio(Math.min(devicePixelRatio||1,[1.750,1.250,1,.8][Q]));ren.setSize(w,h,false);cam.aspect=w/h;cam.fov=port?74:62;cam.updateProjectionMatrix();offs=''}
+  const w=innerWidth,h=innerHeight,port=h>w;if(w!==W||h!==Hh){W=w;Hh=h;ren.setPixelRatio(Math.min(devicePixelRatio||1,[1.750,1.250,1,.8][Q]));bleed(w,h);ren.setSize(w+2*bx,h+bt+bb,false);Object.assign(cv.style,{left:-bx+'px',top:-bt+'px',width:`calc(100% + ${2*bx}px)`,height:`calc(100% + ${bt+bb}px)`});cam.aspect=w/h;cam.fov=port?74:62;cam.updateProjectionMatrix();offs='-'}
   let want=new T.Vector3(),k=1-Math.exp(-10*dt),o='';
   if(mode==='title'){const a=.35+Math.sin(time*.3)*.25;want.set(P.x+Math.sin(a)*8.500,4.200,P.z+Math.cos(a)*8.500);tgt.set(P.x,port?3.700:2.900,P.z);if(calm)k=1}
   else if(mode==='study'||mode==='menu'&&from==='study'){const A=P.at,a=A.ry+A.cam,D=A.id==='desk'?11.500:port?15:13;want.set(A.x+Math.sin(a)*D,A.id==='desk'?6.600:7.200,A.z+Math.cos(a)*D);tgt.set(A.x,(A.id==='desk'?3.900:4.600)+Math.max(0,P.y-1.500)*.35,A.z);o='p'}
@@ -538,15 +542,16 @@ function camera(dt){
   if(snap){snap=false;eye.copy(want);lk.copy(tgt)}
   if(kick>.05||cam.kd){kick*=Math.exp(-9*dt);cam.kd=kick>.05;cam.fov=(port?74:62)-(calm?0:kick);cam.updateProjectionMatrix()}
   eye.lerp(want,k);lk.lerp(tgt,mode==='play'?1-Math.exp(-18*dt):k);cam.position.copy(eye);if(shake>0&&!calm){shake-=dt;cam.position.x+=rnd(-1,1)*shake;cam.position.y+=rnd(-1,1)*shake}cam.lookAt(lk);
-  if(o!==offs){offs=o;if(o==='p')cam.setViewOffset(w,h,0,h*(port?.1:.13),w,h);else if(o==='h')cam.setViewOffset(w,h,0,h*(port?.09:.07),w,h);else cam.clearViewOffset()}
+  if(o!==offs){offs=o;view(w,h,o==='p'?h*(port?.1:.13):o==='h'?h*(port?.09:.07):0)}
   SKY.position.copy(cam.position);if(snow.visible){snow.position.copy(cam.position);const a=snow.geometry.attributes.position;for(let i=1;i<a.array.length;i+=3){a.array[i]-=dt*11;if(a.array[i]<-32)a.array[i]+=64}a.needsUpdate=true}const cx=Math.round(P.x/2)*2,cz=Math.round(P.z/2)*2;sun.position.set(cx+34,60,cz-20);sun.target.position.set(cx,0,cz)}
 const v3=new T.Vector3();
-var last=performance.now(),hT=0;
+var last=performance.now(),hT=0,bgT=0,bgC='';
 function frame(n){
   requestAnimationFrame(frame);const raw=(n-last)/1000;let dt=clamp(raw,0,.05);last=n;if(mode!=='title')tune3d(raw);if(slo>0){slo-=dt;dt*=.35}
   if(mode!=='pause'){time+=dt;if(hitStop>0)hitStop-=dt;else{if(mode==='play')play(dt);else if(mode==='study'||mode==='menu'&&from==='study')study(clamp(raw,0,.5));if(mode!=='menu'||from==='study')pose(dt)}camera(dt)}
   ren.render(scene,cam);
-  for(const m of nums)if(m.t>0){m.t-=dt;m.p.y+=dt*4;v3.copy(m.p).project(cam);const on=v3.z<1&&m.t>0;m.b.style.opacity=on?Math.min(1,m.t*3):0;if(on)m.b.style.transform=`translate(${(v3.x+1)/2*W}px,${(1-v3.y)/2*Hh}px) translate(-50%,-50%)`}
+  for(const m of nums)if(m.t>0){m.t-=dt;m.p.y+=dt*4;v3.copy(m.p).project(cam);const on=v3.z<1&&m.t>0;m.b.style.opacity=on?Math.min(1,m.t*3):0;if(on)m.b.style.transform=`translate(${(v3.x+1)/2*(W+2*bx)-bx}px,${(1-v3.y)/2*(Hh+bt+bb)-bt}px) translate(-50%,-50%)`}
+  if((bgT-=dt)<0){bgT=.5;const c='#'+skyU.a.value.getHexString();if(c!==bgC)document.documentElement.style.background=bgC=c}
   if((hT-=dt)<0&&(mode==='play'||mode==='study'||mode==='menu')){hT=.1;hud();if(tab==='gift'&&mode==='menu'){const w=giftIn(),t=w?clock(w):'Забрать';if($('do0').textContent!==t)w?txt('do0',t):fill()}}}
 
 // ---------- старт ----------
