@@ -23,10 +23,16 @@ const FOE=[
 const BOSS=6;
 
 // ---------- сохранение ----------
-const blank=()=>({k:0,wave:1,best:0,q:{},done:{},seen:0,mute:false});
+const blank=()=>({k:0,wave:1,best:0,seen:0,mute:false,dna:0,wins:0,reb:0,world:0,gift:0,up:{book:0,hit:0,hp:0,en:0}});
 let S=blank();
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
-const lvl=()=>1+Math.floor(S.k/40), maxHp=()=>100+(lvl()-1)*15, maxEn=()=>100+(lvl()-1)*8, power=()=>10+(lvl()-1)*2.5;
+// уровень L стоит 30+6*(L-1) знаний
+const lvl=()=>1+Math.floor((-27+Math.sqrt(729+12*Math.floor(S.k)))/6), lvStart=l=>(l-1)*(27+3*(l-1)), maxHp=()=>100+(lvl()-1)*15+S.up.hp*20, maxEn=()=>100+(lvl()-1)*8+S.up.en*20, power=()=>(10+(lvl()-1)*2.5)*(1+S.up.hit*.15);
+const rate=()=>(1+S.up.book)*(1+S.reb);
+const short=n=>n>=1e6?(n/1e6).toFixed(1)+' млн':n>=1e4?(n/1e3).toFixed(1)+' тыс.':''+Math.floor(n);
+const WORLD=[{n:'Город',best:0,m:1,hp:1,sky:[0xb3e6ff,0x126bed],g:['#22b455','#1ea44c','#2abd5e'],tree:0x149a43,d:'Дом, школа и первые микробы.'},
+ {n:'Зима',best:5,m:2,hp:1.4,sky:[0xe6eefb,0x7ea3da],g:['#dfeaf8','#c6d6ec','#f1f7ff'],tree:0xc9dcf0,d:'Метель. Бактерии крепче, ДНК вдвое больше.'},
+ {n:'Организм',best:10,m:3,hp:1.9,sky:[0xff9a94,0x8c1238],g:['#d9566a','#c44459','#e66d7e'],tree:0xff8fa3,d:'Ты внутри тела. Самые живучие враги, ДНК втрое больше.'}];
 
 // ---------- звук ----------
 let ac;
@@ -51,9 +57,10 @@ if(!ren){$('bStart').textContent='Нужен браузер с 3D (WebGL)';retur
 ren.shadowMap.enabled=true;ren.shadowMap.type=T.PCFSoftShadowMap;
 const scene=new T.Scene(),cam=new T.PerspectiveCamera(60,1,.1,500);
 scene.fog=new T.Fog(0xa8dcff,110,260);
-const SKY=new T.Mesh(new T.SphereGeometry(240,24,12),new T.ShaderMaterial({side:T.BackSide,depthWrite:false,fog:false,
+const skyU={a:{value:new T.Color()},b:{value:new T.Color()}};
+const SKY=new T.Mesh(new T.SphereGeometry(240,24,12),new T.ShaderMaterial({side:T.BackSide,depthWrite:false,fog:false,uniforms:skyU,
   vertexShader:'varying vec3 p;void main(){p=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-  fragmentShader:'varying vec3 p;void main(){float h=clamp(normalize(p).y*1.7,0.,1.);gl_FragColor=vec4(mix(vec3(.70,.90,1.),vec3(.07,.42,.93),h),1.);}'}));
+  fragmentShader:'uniform vec3 a;uniform vec3 b;varying vec3 p;void main(){float h=clamp(normalize(p).y*1.7,0.,1.);gl_FragColor=vec4(mix(a,b,h),1.);\n#include <colorspace_fragment>\n}'}));
 scene.add(SKY);
 scene.add(new T.HemisphereLight(0xf2f8ff,0x9fc4a2,2.5));
 const sun=new T.DirectionalLight(0xfff3da,2.5);
@@ -71,18 +78,19 @@ function canvasTex(w,h,f){const c=document.createElement('canvas');c.width=w;c.h
   const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;return t}
 
 // земля с «шипами» как у конструктора
-const gt=canvasTex(128,128,(g)=>{g.fillStyle='#22b455';g.fillRect(0,0,128,128);
-  for(let i=0;i<4;i++)for(let j=0;j<4;j++){g.fillStyle='#1ea44c';g.beginPath();g.arc(17+i*32,18+j*32,9,0,7);g.fill();g.fillStyle='#2abd5e';g.beginPath();g.arc(16+i*32,16+j*32,8,0,7);g.fill()}});
-gt.wrapS=gt.wrapT=T.RepeatWrapping;gt.repeat.set(55,55);
-const ground=new T.Mesh(new T.PlaneGeometry(440,440),new T.MeshStandardMaterial({map:gt,roughness:.9}));
+const studs=WORLD.map(w=>{const t=canvasTex(128,128,g=>{g.fillStyle=w.g[0];g.fillRect(0,0,128,128);
+  for(let i=0;i<4;i++)for(let j=0;j<4;j++){g.fillStyle=w.g[1];g.beginPath();g.arc(17+i*32,18+j*32,9,0,7);g.fill();g.fillStyle=w.g[2];g.beginPath();g.arc(16+i*32,16+j*32,8,0,7);g.fill()}});
+  t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(55,55);return t});
+const town=new T.Group();scene.add(town);
+const ground=new T.Mesh(new T.PlaneGeometry(440,440),new T.MeshStandardMaterial({map:studs[0],roughness:.9}));
 ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
-box(0x8d93a3,0,.03,8,130,.1,11);for(let x=-60;x<=60;x+=10)box(0xffffff,x,.09,8,5,.04,.5);
+box(0x8d93a3,0,.03,8,130,.1,11,town);for(let x=-60;x<=60;x+=10)box(0xffffff,x,.09,8,5,.04,.5,town);
 
 const solids=[],rects=[],LIM=62;
 function tree(x,z,s=1,solid=true){box(0x7a4a2a,x,4*s,z,1.8*s,8*s,1.8*s);
   mesh(SPH,M(0x149a43),x,10*s,z,4.8*s);mesh(SPH,M(0x1cb353),x+2.6*s,8.600*s,z+1.6*s,3.1*s);mesh(SPH,M(0x128a3b),x-2.6*s,8.800*s,z-1*s,3.300*s);
   if(solid)solids.push([x,z,1.5*s])}
-function house(x,z,c,roof,ry){const g=new T.Group();g.position.set(x,0,z);g.rotation.y=ry;scene.add(g);
+function house(x,z,c,roof,ry){const g=new T.Group();g.position.set(x,0,z);g.rotation.y=ry;town.add(g);
   box(c,0,6,0,20,12,16,g);
   const r=mesh(new T.CylinderGeometry(.1,13.500,8,4,1),M(roof),0,16,0,1,1,1,g);r.rotation.y=Math.PI/4;r.scale.set(1.15,1,1);
   box(0xfff7e4,0,3.500,8.1,4,7,.5,g);box(0x7b4a2b,0,3.300,8.300,3.200,6.400,.4,g);mesh(SPH,M(0xffd21f),1.1,3.300,8.600,.25,.25,.25,g);
@@ -95,6 +103,11 @@ for(let i=0;i<30;i++){const a=i/30*6.283;tree(Math.cos(a)*112,Math.sin(a)*112,rn
 const clouds=[];for(let i=0;i<9;i++){const g=new T.Group();g.position.set(rnd(-150,150),rnd(48,72),rnd(-150,150));scene.add(g);
   for(let j=0;j<4;j++)mesh(SPH,M(0xffffff,{emissive:0x9fb8d0,fog:false}),j*6-9,rnd(-1,1),rnd(-2,2),rnd(4,7),rnd(3,4.500),5,g,false);clouds.push(g)}
 
+const snow=new T.Points(new T.BufferGeometry(),new T.PointsMaterial({color:0xffffff,size:.5,transparent:true,opacity:.9}));
+{const a=new Float32Array(1500);for(let i=0;i<1500;i++)a[i]=rnd(-32,32);snow.geometry.setAttribute('position',new T.BufferAttribute(a,3));snow.frustumCulled=false;scene.add(snow)}
+function setWorld(){const w=WORLD[S.world];skyU.a.value.set(w.sky[0]);skyU.b.value.set(w.sky[1]);scene.fog.color.set(w.sky[0]);scene.fog.near=S.world===1?50:110;ground.material.map=studs[S.world];town.visible=S.world<2;snow.visible=S.world===1;
+  [0x149a43,0x1cb353,0x128a3b].forEach((c,i)=>M(c).color.set(S.world?w.tree:c).multiplyScalar(S.world?1-i*.08:1))}
+setWorld();
 // ---------- школа ----------
 const DESK={x:0,z:-46};
 box(0xc98d52,0,.1,-48.500,44,.3,27);for(let i=-20;i<=20;i+=4)box(0xb57b43,i,.27,-48.500,.15,.03,27);
@@ -104,7 +117,7 @@ rects.push([0,-62.500,23,1.200]);
 box(0xffffff,0,16.3,-62,45,.8,1.600);
 const board=mesh(new T.PlaneGeometry(22,8),new T.MeshStandardMaterial({map:canvasTex(1024,372,(g,w,h)=>{
   g.fillStyle='#17553d';g.fillRect(0,0,w,h);g.strokeStyle='#fff';g.fillStyle='#fff';g.lineWidth=5;
-  g.font='700 60px Rubik,Arial';g.fillText('Биология',40,80);g.font='500 34px Rubik,Arial';
+  g.font='700 60px Montserrat,Arial';g.fillText('Биология',40,80);g.font='500 34px Montserrat,Arial';
   g.beginPath();g.ellipse(250,230,165,95,0,0,7);g.stroke();g.beginPath();g.arc(225,225,38,0,7);g.stroke();g.fillText('ядро',188,300);
   g.beginPath();g.ellipse(335,205,40,18,.4,0,7);g.stroke();g.fillText('клетка',470,240);g.beginPath();g.moveTo(460,230);g.lineTo(420,230);g.stroke();
   for(const p of[0,Math.PI]){g.beginPath();for(let x=0;x<=330;x+=6)g.lineTo(640+x,190+Math.sin(x/34+p)*70);g.stroke()}
@@ -197,11 +210,11 @@ function build(t,scale){
   g.body=b;g.scale.setScalar(scale);scene.add(g);return g}
 function drop(g){scene.remove(g);g.m&&g.m.dispose();g.shell&&g.shell.material.dispose()}
 function spawn(t,x,z,small){
-  const d=FOE[t],mul=1+Math.max(0,wave-1)*.13,sc=t===BOSS?2+Math.min(1,wave/20):small?.65:1;
+  const d=FOE[t],mul=(1+Math.max(0,wave-1)*.13)*WORLD[S.world].hp,sc=t===BOSS?2+Math.min(1,wave/20):small?.65:1;
   const e={t,x,z,y:0,small,sc,r:(t===BOSS?2.300:1.500)*sc,hp:d.hp*mul*(small?.4:1),sh:(d.sh||0)*mul,sp:d.sp*rnd(.9,1.1)+Math.min(3,wave*.12),dmg:d.dmg*(1+wave*.04)*(small?.6:1),ph:rnd(0,9),age:rnd(-4,3),cd:0,fire:rnd(2,4),kx:0,kz:0,hit:0,born:0,dir:0,g:build(t,sc)};
   e.max=e.hp;e.g.position.set(x,0,z);foes.push(e);return e}
 function evolve(e){
-  e.t++;const d=FOE[e.t],mul=1+(wave-1)*.13,k=e.hp/e.max;drop(e.g);e.g=build(e.t,e.sc);e.max=d.hp*mul*(e.small?.5:1);e.hp=Math.max(e.max*.6,e.max*k);e.sh=(d.sh||0)*mul;e.sp=d.sp;e.dmg=d.dmg*(1+wave*.04);e.age=0;e.born=0;
+  e.t++;const d=FOE[e.t],mul=(1+(wave-1)*.13)*WORLD[S.world].hp,k=e.hp/e.max;drop(e.g);e.g=build(e.t,e.sc);e.max=d.hp*mul*(e.small?.5:1);e.hp=Math.max(e.max*.6,e.max*k);e.sh=(d.sh||0)*mul;e.sp=d.sp;e.dmg=d.dmg*(1+wave*.04);e.age=0;e.born=0;
   burst(e.x,2,e.z,0xffffff,14);snd(220,.5,'sawtooth',880,.05);cap('Бактерия эволюционировала!',1.500);
   if(!(S.seen>>e.t&1))intro(e.t)}
 function intro(t){S.seen|=1<<t;info(FOE[t].n,FOE[t].i)}
@@ -215,7 +228,7 @@ const BOLT=new T.MeshBasicMaterial({color:0xfff27a});
 // ---------- надписи ----------
 let capT,infoT;
 function cap(t,s=1.800){const c=$('cap');c.textContent=t;c.classList.remove('on');void c.offsetWidth;c.classList.add('on');clearTimeout(capT);capT=setTimeout(()=>c.classList.remove('on'),s*1000)}
-function info(h,t,s=5){const c=$('info');c.innerHTML='<b></b><span></span>';c.firstChild.textContent=h;c.lastChild.textContent=t;c.classList.add('on');clearTimeout(infoT);infoT=setTimeout(()=>c.classList.remove('on'),s*1000)}
+function info(h,t,s=5){$('hud').classList.add('busy');const c=$('info');c.innerHTML='<b></b><span></span>';c.firstChild.textContent=h;c.lastChild.textContent=t;c.classList.add('on');clearTimeout(infoT);infoT=setTimeout(()=>{c.classList.remove('on');$('hud').classList.remove('busy')},s*1000)}
 const nums=[];for(let i=0;i<22;i++){const b=document.createElement('b');$('nums').append(b);nums.push({b,t:0,p:new T.Vector3()})}
 let ni=0;function num(x,y,z,t,c='#fff'){const n=nums[ni++%nums.length];n.p.set(x+rnd(-.6,.6),y,z);n.t=.8;n.b.textContent=t;n.b.style.color=c}
 
@@ -226,7 +239,7 @@ function harm(e,d,kx=0,kz=0){
   if(e.sh>0){e.sh-=d;num(e.x,4*e.sc+1,e.z,d,'#9fe9ff');snd(500,.08,'triangle',300);if(e.sh<=0){e.g.shell.visible=false;burst(e.x,2,e.z,0xd4f6ff,14);snd(900,.25,'square',200);cap('Капсула разбита!',1)}return}
   e.hp-=d;num(e.x,4*e.sc+1,e.z,d);
   if(e.hp<=0){e.dead=true;burst(e.x,2,e.z,FOE[e.t].c,e.t===BOSS?40:14);snd(300,.2,'square',60,.07);
-    const n=e.t===BOSS?8:e.small?1:2;for(let i=0;i<n;i++){const o=mesh(SPH,M(0x3fa2ff,{emissive:0x0c4db0}),e.x,1.500,e.z,.45,.45,.45);orbs.push({o,vx:rnd(-6,6),vz:rnd(-6,6),t:14})}
+    const c=(e.t===BOSS?25:e.small?1:e.t+1)*WORLD[S.world].m;S.dna+=c;num(e.x,6*e.sc+1,e.z,'+'+c+' ДНК','#7dffb0');const n=e.t===BOSS?8:e.small?1:2;for(let i=0;i<n;i++){const o=mesh(SPH,M(0x3fa2ff,{emissive:0x0c4db0}),e.x,1.500,e.z,.45,.45,.45);orbs.push({o,vx:rnd(-6,6),vz:rnd(-6,6),t:14})}
     if(e.t===4&&!e.small){for(const s of[-1,1])spawn(4,e.x+s*2.200,e.z,true)}
   }else snd(180,.07,'square',110)}
 function area(x,z,r,d,push=18){for(const e of [...foes]){const dx=e.x-x,dz=e.z-z,l=Math.hypot(dx,dz)||1;if(l<r+e.r)harm(e,d,dx/l*push,dz/l*push)}}
@@ -247,7 +260,7 @@ function attack(){
   for(const e of [...foes]){const dx=e.x-P.x,dz=e.z-P.z,a=dx*fx+dz*fz,s=Math.abs(dx*fz-dz*fx);if(a>-1&&a<R+e.r&&s<(pw==='giant'?5:2)+e.r&&Math.abs(e.y-P.y)<6){harm(e,d*mul,fx*22,fz*22);any=true}}
   if(any){hitStop=.03;if(pw==='giant')shake=.4}}
 function heal(n){P.hp=Math.min(maxHp(),P.hp+n)}
-function hurt(d,fx,fz){if(P.inv>0||mode!=='play')return;if(P.pw==='giant')d*=.5;if(P.pw==='phage')d*=.6;d=Math.round(d);P.hp-=d;P.inv=.6;P.kx=fx*18;P.kz=fz*18;shake=.35;num(P.x,P.y+6,P.z,'−'+d,'#ff7a86');snd(140,.2,'sawtooth',60,.08);if(P.hp<=0)die()}
+function hurt(d,fx,fz){if(P.inv>0||mode!=='play')return;if(P.pw==='giant')d*=.5;if(P.pw==='phage')d*=.6;d=Math.round(d);P.hp-=d;P.inv=P.bl=.6;P.kx=fx*18;P.kz=fz*18;shake=.35;num(P.x,P.y+6,P.z,'−'+d,'#ff7a86');snd(140,.2,'sawtooth',60,.08);if(P.hp<=0)die()}
 function setPow(id){
   if(mode!=='play')return;const p=POW.find(p=>p.id===id);
   if(id&&S.k<p.k){cap('Нужно '+p.k+' знаний',1.200);snd(150,.15);return}
@@ -256,72 +269,92 @@ function setPow(id){
 function jump(){if(mode!=='play'||P.air)return;P.air=true;P.vy=P.pw==='balloon'?17:P.pw==='giant'?32:P.pw==='rubber'?34:25;snd(300,.15,'sine',560)}
 
 function startWave(){
+  if(mode==='study')closeStudy();
   if(fight||mode!=='play')return;fight=true;queue=[];const boss=wave%5===0,top=Math.min(5,wave-1),n=Math.min(24,4+Math.floor(wave*1.5))-(boss?4:0);
   for(let i=0;i<n;i++)queue.push(i===0?top:Math.max(0,top-Math.floor(Math.pow(Math.random(),1.300)*3.200)));
   if(boss)queue.unshift(BOSS);qT=.5;cap(boss?'Супербактерия!':'Волна '+wave,1.600);tune(boss?[196,185,175,130]:[330,440,550]);
   const nt=boss?BOSS:top;if(!(S.seen>>nt&1))setTimeout(()=>mode==='play'&&intro(nt),1500);hud()}
-function endWave(){fight=false;S.best=Math.max(S.best,wave);const was=wave;wave++;S.wave=wave;save();heal(maxHp()*.4);P.en=maxEn();tune([523,659,784,1047]);
+function endWave(){fight=false;S.best=Math.max(S.best,wave);const was=wave;S.wins++;S.dna+=(5+wave)*WORLD[S.world].m;wave++;S.wave=wave;save();heal(maxHp()*.4);P.en=maxEn();tune([523,659,784,1047]);
   cap(was%5===0?'Супербактерия побеждена!':'Волна '+was+' пройдена!',1.800);
-  const nx=wave%5===0?BOSS:Math.min(5,wave-1);setTimeout(()=>{if(!fight&&mode==='play')info('Бактерии эволюционируют',(S.seen>>nx&1)?'Следующая волна крепче. Выучи ещё урок, чтобы стать сильнее.':'Дальше появится '+FOE[nx].n.toLowerCase()+'. Подготовься за партой.')},1900);hud()}
+  const nx=wave%5===0?BOSS:Math.min(5,wave-1);setTimeout(()=>{if(!fight&&mode==='play')info('Бактерии эволюционируют',(S.seen>>nx&1)?'Следующая волна крепче. Посиди за партой, чтобы стать сильнее.':'Дальше появится '+FOE[nx].n.toLowerCase()+'. Подготовься за партой.')},1900);hud()}
 function clearField(){foes.forEach(e=>drop(e.g));foes.length=0;shots.forEach(s=>scene.remove(s.g));shots.length=0;queue=[];fight=false}
 function home(){Object.assign(P,{x:0,y:0,z:-29,vy:0,dir:0,air:false,slam:false,kx:0,kz:0,inv:1});yaw=0;pitch=.3}
 function die(){P.hp=0;P.pw=null;mode='dead';snd(400,.7,'sawtooth',50,.09);
-  modal('Бактерии победили','Волна '+wave+' начнётся заново, а знания остались. Один урок сделает тебя сильнее.',[['Учиться','go',()=>{revive();openStudy()}],['Ещё раз','soft',()=>{revive();startWave()}]])}
+  modal('Бактерии победили','Волна '+wave+' начнётся заново, а знания остались. Посиди за партой и стань сильнее.',[['Учиться','go',()=>{revive();openStudy()}],['Ещё раз','soft',()=>{revive();startWave()}]])}
 function revive(){clearField();home();P.hp=maxHp();P.en=maxEn();mode='play';hud()}
 function modal(h,t,bs){$('mBody').innerHTML='<h2></h2><p></p><div class="row"></div>';const m=$('mBody');m.children[0].textContent=h;m.children[1].textContent=t;
   bs.forEach(([l,c,f])=>{const b=document.createElement('button');b.className=c;b.textContent=l;b.onclick=()=>{$('modal').hidden=true;last=performance.now();f()};m.children[2].append(b)});$('modal').hidden=false;m.querySelector('button').focus({preventScroll:true})}
 function pause(){if(mode==='play'){mode='pause';modal('Пауза','Волна '+wave+', знаний: '+S.k+'.',[['Играть','go',()=>mode='play']])}}
 
-// ---------- учёба ----------
+// ---------- учёба: знания капают сами ----------
 const canStudy=()=>mode==='play'&&(!fight||Math.hypot(P.x-DESK.x,P.z-DESK.z)<6.500);
-function openStudy(){if(!canStudy())return;mode='study';P.pw=null;P.sit=true;Object.assign(P,{x:DESK.x,z:DESK.z+.1,y:0,vy:0,air:false,dir:Math.PI,kx:0,kz:0,punch:0});$('hud').hidden=true;$('cap').classList.remove('on');$('info').classList.remove('on');$('study').hidden=false;list()}
-function closeStudy(){P.sit=false;P.z=DESK.z+5.500;P.dir=0;P.inv=2;yaw=0;$('study').hidden=true;$('hud').hidden=false;P.hp=Math.max(P.hp,maxHp()*.6);mode='play';hud()}
+let tick=0,factT=0,factN=Math.floor(Math.random()*24);
+const POOL=LESSONS.flatMap(L=>L.f.map(f=>[L.t,f]));
+function nextFact(){const[a,b]=POOL[factN++%POOL.length],e=$('fact').children;e[0].textContent=a;e[1].textContent=b;factT=8}
+function openStudy(){if(!canStudy())return;mode='study';P.pw=null;P.sit=true;Object.assign(P,{x:DESK.x,z:DESK.z+.1,y:0,vy:0,air:false,dir:Math.PI,kx:0,kz:0,punch:0,inv:0});tick=0;$('hud').classList.add('sit');$('hud').classList.remove('busy');$('cap').classList.remove('on');$('info').classList.remove('on');nextFact();hud()}
+function closeStudy(){P.sit=false;P.z=DESK.z+5.500;P.dir=0;P.inv=2;yaw=0;hold=jumpHold=false;$('hud').classList.remove('sit');mode='play';save();hud()}
+function gain(n){const k0=S.k,l0=lvl();S.k+=n;
+  const p=POW.find(p=>k0<p.k&&S.k>=p.k);
+  if(p){cap('Открыто: '+p.n+'!',2.200);tune([523,659,784,1047])}
+  else if(lvl()>l0){cap('Уровень '+lvl()+'!',1.300);tune([660,880])}}
+function study(dt){
+  tick+=dt;factT-=dt;if(factT<=0)nextFact();
+  if(tick>=1){tick-=1;const n=rate();gain(n);num(P.x+rnd(-2,2),4.600,P.z,'+'+short(n),'#7fe6ff');snd(720,.06,'triangle',900,.03);
+    heal(maxHp()*.06);P.en=Math.min(maxEn(),P.en+maxEn()*.06);save()}}
+
+// ---------- меню ----------
+let from='play',tab=null;
 const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
-const sb=$('sBody');const page=()=>{sb.textContent='';$('study').scrollTop=0};
-const nextPow=()=>POW.find(p=>S.k<p.k);
-function list(){page();const n=nextPow();
-  sb.append(el('h2','','Выбери урок'),el('p','',n?'У тебя '+S.k+' знаний. На '+n.k+' откроется «'+n.n+'».':'Все превращения открыты. Знаний: '+S.k+'.'));
-  const back=el('button','soft','Встать из-за парты');back.id='sBack';back.onclick=closeStudy;sb.append(back);
-  const g=el('div','list');LESSONS.forEach((L,i)=>{const b=el('button','',L.t);b.id='lesson'+i;b.style.setProperty('--c',L.c);const k=L.q.filter((_,j)=>S.q[i+'.'+j]).length;b.append(el('small','',S.done[i]?'Пройден. Можно повторить':k?'Верно '+k+' из '+L.q.length:'Новый урок'));b.onclick=()=>facts(i);g.append(b)});sb.append(g)}
-function facts(i){page();const L=LESSONS[i],u=el('ul','facts');L.f.forEach(f=>u.append(el('li','',f)));const r=el('div','row'),a=el('button','go','К вопросам'),b=el('button','soft','Назад');a.id='sGo';
-  a.onclick=()=>quiz(i,L.q.map((_,j)=>j),{},S.k);b.onclick=list;r.append(a,b);sb.append(el('h2','',L.t),u,r)}
-function quiz(i,qs,miss,k0){
-  if(!qs.length)return result(i,miss,k0);page();const L=LESSONS[i],j=qs[0],[q,as,why]=L.q[j],id=i+'.'+j;
-  sb.append(el('p','','Осталось вопросов: '+qs.length),el('h2','',q));const box=el('div','ans');
-  const mix=as.map((t,n)=>({t,n,r:Math.random()})).sort((a,b)=>a.r-b.r);
-  mix.forEach(o=>{const b=el('button','',o.t);b.dataset.n=o.n;b.onclick=()=>{
-    const ok=o.n===0;[...box.children].forEach(c=>{c.disabled=true;if(c.dataset.n==='0')c.classList.add('ok')});
-    let add=0;if(ok){add=S.q[id]?3:miss[j]?7:10;S.q[id]=1;S.k+=add;save();tune([660,880])}else{b.classList.add('no');miss[j]=1;snd(200,.3,'sawtooth',110)}
-    const w=el('p','why',(ok?'Верно, +'+add+' к знаниям. ':'Не то. ')+why+(ok?'':' Вопрос ещё вернётся.')),n=el('button','go','Дальше');n.id='sNext';n.onclick=()=>quiz(i,ok?qs.slice(1):[...qs.slice(1),j],miss,k0);sb.append(w,n);n.scrollIntoView({block:'nearest'})};box.append(b)});sb.append(box)}
-function result(i,miss,k0){if(!S.done[i]){S.done[i]=1;S.k+=10}save();const nw=POW.filter(p=>k0<p.k&&S.k>=p.k),up=lvl()>1+Math.floor(k0/40);P.hp=maxHp();P.en=maxEn();page();tune([523,659,784,1047]);
-  sb.append(el('h2','','Урок «'+LESSONS[i].t+'» пройден'),el('p','',(Object.keys(miss).length?'':'Без ошибок! ')+'+'+(S.k-k0)+' к знаниям.'+(up?' Уровень '+lvl()+': больше здоровья и сильнее удар.':'')));
-  if(nw.length){const u=el('ul','facts');nw.forEach(p=>{const l=el('li');l.append(el('b','','Новое превращение: '+p.n+'. '),p.d);u.append(l)});sb.append(u)}
-  const r=el('div','row'),a=el('button','go','В бой'),b=el('button','soft','Ещё урок');a.id='sFight';a.onclick=()=>{closeStudy();if(nw.length)info(nw[0].n,nw[0].d)};b.onclick=list;r.append(a,b);sb.append(r)}
+const GIFT=180e3,giftIn=()=>Math.max(0,S.gift+GIFT-Date.now()),need=()=>500*(S.reb+1);
+const clock=ms=>{const s=Math.ceil(ms/1000);return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
+const UP=[['book','Умная книга','book','+1 знание в секунду',15],['hit','Сильный кулак','fist','+15% к удару',20],['hp','Крепкое сердце','heart','+20 здоровья',20],['en','Запас АТФ','bolt','+20 энергии',20]];
+const cost=u=>Math.round(u[4]*Math.pow(1.6,S.up[u[0]]));
+const go=(x,z)=>()=>{shut();if(mode==='study')closeStudy();Object.assign(P,{x,z,y:0,vy:0,kx:0,kz:0,inv:1.500});burst(x,3,z,0xc06bff,14);snd(300,.3,'sine',1200)};
+// строка: [иконка или null, цвет, название, описание, кнопка, доступна, действие]
+const TABS={
+ shop:{n:'Магазин',c:'#f0245c',rows:()=>UP.map(u=>[u[2],'#f0245c',u[1]+' '+(S.up[u[0]]+1),u[3],cost(u)+' ДНК',S.dna>=cost(u),()=>{S.dna-=cost(u);S.up[u[0]]++;tune([523,784]);save();fill()}])},
+ bag:{n:'Рюкзак',c:'#f08a12',rows:()=>POW.map(p=>[p,p.c,p.n,p.d,S.k<p.k?p.k+' знаний':P.pw===p.id?'Выключить':'Включить',S.k>=p.k,()=>{shut();if(mode==='study')closeStudy();setPow(p.id)}])},
+ re:{n:'Возрождение',c:'#1aa9e6',rows:()=>[['re','#1aa9e6','Знания ×'+(S.reb+2),'Знания и волны начнутся с нуля, зато учиться будешь быстрее навсегда. ДНК, улучшения и миры останутся.',S.k>=need()?'Возродиться':Math.floor(S.k)+' / '+need(),S.k>=need(),()=>{S.reb++;S.k=0;wave=S.wave=1;clearField();P.pw=null;P.hp=maxHp();P.en=maxEn();save();shut();if(mode==='study')closeStudy();home();cap('Возрождение! Знания ×'+(S.reb+1),2.500);tune([392,523,659,784,1047])}]]},
+ tp:{n:'Телепортация',c:'#b023e6',rows:()=>[['book','#1447c8','Школа','К парте, где растут знания','Туда',true,go(0,-38)],['tp','#b023e6','Центр','На дорогу, в самую гущу','Туда',true,go(0,8)],['world','#1fae55','Парк','К деревьям на окраине','Туда',true,go(0,46)]]},
+ world:{n:'Миры',c:'#16b85a',rows:()=>WORLD.map((w,i)=>['world',w.g[1],w.n,w.d,S.world===i?'Ты здесь':S.best>=w.best?'Войти':'Пройди волну '+w.best,S.world!==i&&S.best>=w.best,()=>{S.world=i;setWorld();clearField();P.pw=null;save();shut();if(mode==='study')closeStudy();home();cap(w.n,1.800);tune([392,523,659])}])},
+ gift:{n:'Награды',c:'#f2b90c',rows:()=>{const d=10+lvl()*5,k=rate()*15,w=giftIn();return[['gift','#f2b90c','Подарок','+'+d+' ДНК и +'+k+' знаний. Новый каждые 3 минуты.',w?clock(w):'Забрать',!w,()=>{S.gift=Date.now();S.dna+=d;shut();gain(k);save();cap('+'+d+' ДНК!',1.500);tune([523,659,784])}]]}}};
+function fill(){const t=TABS[tab],b=$('shBody'),y=$('shop').scrollTop;$('shop').style.setProperty('--c',t.c);$('shTitle').textContent=t.n;b.textContent='';
+  b.append(el('p','have','У тебя: '+short(S.dna)+' ДНК, '+short(S.k)+' знаний'));
+  t.rows().forEach(([ic,c,n,d,l,ok,f],i)=>{const r=el('div','item'),p=el('div','pic stud'),x=el('div'),a=el('button','stud '+(ok?'green':'grey'),l);p.style.setProperty('--c',c);
+    p.innerHTML=typeof ic==='string'?`<svg viewBox="0 0 48 48"><use href="#i-${ic}"/></svg>`:`<svg class="pw" viewBox="0 0 24 24"><path fill-rule="evenodd" d="${ic.i}"/></svg>`;
+    x.append(el('b','',n),el('span','',d));a.id='do'+i;a.disabled=!ok;a.onclick=f;r.append(p,x,a);b.append(r)});$('shop').scrollTop=y}
+function openTab(t){if(mode!=='play'&&mode!=='study')return;from=mode;mode='menu';tab=t;letGo();fill();$('shop').hidden=false;snd(500,.08,'triangle',800)}
+function shut(){if(mode!=='menu')return;$('shop').hidden=true;mode=from;hud()}
+$('shX').onclick=shut;
 
 // ---------- интерфейс ----------
-$('powers').innerHTML=POW.map((p,i)=>`<button id="p-${p.id}" style="--c:${p.c}"><svg viewBox="0 0 24 24"><path fill-rule="evenodd" d="${p.i}"/></svg><span></span></button>`).join('');
+$('powers').innerHTML=POW.map((p,i)=>`<button class="stud" id="p-${p.id}" style="--c:${p.c}"><svg class="pw" viewBox="0 0 24 24"><path fill-rule="evenodd" d="${p.i}"/></svg><span></span></button>`).join('');
+$('menu').innerHTML=[['shop','shop'],['bag','bag'],['re','re'],['tp','tp'],['world','world'],['gift','gift']].map(([t,i])=>`<button class="stud" id="m-${t}" style="--c:${TABS[t].c}"><svg viewBox="0 0 48 48"><use href="#i-${i}"/></svg><span>${TABS[t].n}</span></button>`).join('');
 const tap=(id,f)=>$(id).addEventListener('click',e=>{f();e.currentTarget.blur()});
-POW.forEach(p=>tap('p-'+p.id,()=>setPow(p.id)));
+POW.forEach(p=>tap('p-'+p.id,()=>setPow(p.id)));for(const t in TABS)tap('m-'+t,()=>openTab(t));
 const txt=(id,t)=>{const e=$(id);if(e.textContent!==t)e.textContent=t};
+const show=(id,v)=>{if($(id).hidden===v)$(id).hidden=!v};
 function hud(){
-  const mh=maxHp(),me=maxEn(),n=nextPow();
+  const mh=maxHp(),me=maxEn(),L=lvl(),a=lvStart(L),need1=lvStart(L+1)-a,sit=mode==='study'||mode==='menu'&&from==='study';
   $('hpFill').style.transform=`scaleX(${clamp(P.hp/mh,0,1)})`;txt('hpTxt','Здоровье '+Math.max(0,Math.ceil(P.hp)));
   $('enFill').style.transform=`scaleX(${clamp(P.en/me,0,1)})`;txt('enTxt','АТФ '+Math.floor(P.en));
-  $('knFill').style.transform=`scaleX(${n?clamp(S.k/n.k,0,1):1})`;txt('knTxt','Знания '+S.k+(n?' из '+n.k:''));
-  txt('wave','Волна '+wave+'\n'+(fight?'Бактерий: '+(foes.length+queue.length):'Уровень '+lvl()));
-  POW.forEach(p=>{const b=$('p-'+p.id),lk=S.k<p.k,s=b.lastChild,t=lk?p.k+' зн.':p.n;b.className=lk?'locked':P.pw===p.id?'on':P.en<12?'low':'';if(s.textContent!==t){s.textContent=t;b.setAttribute('aria-label',p.n+(lk?', нужно знаний: '+p.k:''))}});
-  const cs=mode==='play'&&canStudy();if($('bDesk').hidden===cs)$('bDesk').hidden=!cs;if($('bWave').hidden!==fight)$('bWave').hidden=fight;
-  const b=foes.find(e=>e.t===BOSS);$('bossBar').hidden=!b||$('info').classList.contains('on');if(b)$('bossFill').style.transform=`scaleX(${clamp(b.hp/b.max,0,1)})`}
-tap('bDesk',openStudy);tap('bWave',startWave);tap('bPause',pause);
+  $('knFill').style.transform=`scaleX(${clamp((S.k-a)/need1,0,1)})`;txt('knTxt','Знания: '+short(S.k));txt('lvTxt','Уровень '+L);txt('lvNum',Math.floor(S.k-a)+'/'+need1);
+  txt('cDna',short(S.dna));txt('cWin',short(S.wins));txt('rateN',short(rate()));
+  txt('hint',sit?'Знания растут сами!':fight?'Волна '+wave+': бактерий '+(foes.length+queue.length):S.k<40?'Сядь за парту!':'Волна '+wave+' ждёт тебя!');
+  POW.forEach(p=>{const b=$('p-'+p.id),lk=S.k<p.k,s=b.lastChild,t=lk?p.k+' зн.':p.n,c='stud '+(lk?'locked':P.pw===p.id?'on':P.en<12?'low':'');if(b.className!==c)b.className=c;if(s.textContent!==t){s.textContent=t;b.setAttribute('aria-label',p.n+(lk?', нужно знаний: '+p.k:''))}});
+  txt('bDesk',sit?'Встать':'Учиться');show('bDesk',sit||!fight||Math.hypot(P.x-DESK.x,P.z-DESK.z)<6.500);
+  txt('bWave','Волна '+wave);show('bWave',!fight);$('hud').classList.toggle('fight',fight&&!sit);$('m-gift').classList.toggle('new',!giftIn());$('m-re').classList.toggle('new',S.k>=need());
+  const b=foes.find(e=>e.t===BOSS);show('bossBar',!!b&&!sit&&!$('info').classList.contains('on'));if(b)$('bossFill').style.transform=`scaleX(${clamp(b.hp/b.max,0,1)})`}
+tap('bDesk',()=>mode==='study'?closeStudy():openStudy());tap('bWave',startWave);tap('bPause',pause);
 const mute=()=>$('bSound').classList.toggle('muted',S.mute);tap('bSound',()=>{S.mute=!S.mute;mute();save()});mute();
 
 // ---------- управление ----------
 const keys={},stick={x:0,y:0,id:null};let yaw=0,pitch=.3,look=null,lookT=0,hold=false,jumpHold=false;
 const map={KeyW:'u',ArrowUp:'u',KeyS:'d',ArrowDown:'d',KeyA:'l',ArrowLeft:'l',KeyD:'r',ArrowRight:'r'};
-addEventListener('keydown',e=>{if(mode!=='play'){return}if(map[e.code])keys[map[e.code]]=1;else if(e.code==='Space'){jumpHold=true;jump()}else if(e.code==='KeyF')hold=true;else if(e.code==='KeyE')openStudy();else if(e.code==='Escape')pause();else if(e.code==='Enter')startWave();else if(/^Digit[1-6]$/.test(e.code)&&!e.repeat)setPow(POW[e.code[5]-1].id);else return;e.preventDefault()});
+addEventListener('keydown',e=>{if(mode==='menu'){if(e.code==='Escape')shut();return}if(mode==='study'){if(map[e.code]||e.code==='Space'||e.code==='KeyE'){closeStudy();e.preventDefault()}return}if(mode!=='play')return;if(map[e.code])keys[map[e.code]]=1;else if(e.code==='Space'){jumpHold=true;jump()}else if(e.code==='KeyF')hold=true;else if(e.code==='KeyE')openStudy();else if(e.code==='Escape')pause();else if(e.code==='Enter')startWave();else if(/^Digit[1-6]$/.test(e.code)&&!e.repeat)setPow(POW[e.code[5]-1].id);else return;e.preventDefault()});
 addEventListener('keyup',e=>{if(map[e.code])keys[map[e.code]]=0;if(e.code==='Space')jumpHold=false;if(e.code==='KeyF')hold=false});
 const letGo=()=>{for(const k in keys)keys[k]=0;hold=jumpHold=false;stick.x=stick.y=0;stick.id=null;look=null;$('stick').firstElementChild.style.transform=''};
-addEventListener('blur',letGo);document.addEventListener('visibilitychange',()=>{if(document.hidden){letGo();pause()}});
+addEventListener('blur',letGo);document.addEventListener('visibilitychange',()=>{if(document.hidden){letGo();pause();if(mode!=='title')save()}});
 document.addEventListener('contextmenu',e=>e.preventDefault());
 const st=$('stick');
 const mv=e=>{if(e.pointerId!==stick.id)return;const r=st.getBoundingClientRect();let x=(e.clientX-r.left-r.width/2)/46,y=(e.clientY-r.top-r.height/2)/46;const l=Math.hypot(x,y);if(l>1){x/=l;y/=l}stick.x=x;stick.y=y;st.firstElementChild.style.transform=`translate(${x*46}px,${y*46}px)`};
@@ -350,7 +383,7 @@ function play(dt){
   lookT-=dt;P.mov=mov;
   const bal=P.pw==='balloon'&&!P.slam;P.vy-=(bal?20:P.pw==='giant'?75:62)*dt;if(bal&&jumpHold&&P.y<14)P.vy=Math.min(9,P.vy+48*dt);if(bal)P.vy=Math.max(P.vy,-7);
   P.y+=P.vy*dt;if(P.y<=0){if(P.air&&(P.slam||P.pw==='giant')){const g=P.pw==='giant';shock(P.x,P.z,g?13:12,0xffffff);area(P.x,P.z,g?11:10,power()*(P.slam?3:1.800),30);shake=.7;snd(110,.35,'sawtooth',35,.12)}P.y=0;P.vy=0;P.air=false;P.slam=false}else P.air=true;
-  block(P,.9);P.cd-=dt;P.inv-=dt;P.punch-=dt;if(hold)attack();
+  block(P,.9);P.cd-=dt;P.inv-=dt;P.bl-=dt;P.punch-=dt;if(hold)attack();
   if(P.pw){P.en-=POW.find(p=>p.id===P.pw).drain*dt;if(P.en<=0){P.en=0;P.pw=null;burst(P.x,P.y+3,P.z,0xffffff,8);cap('АТФ закончилась',1)}}else P.en=Math.min(maxEn(),P.en+6*dt);
 
   if(fight){qT-=dt;if(queue.length&&qT<=0&&foes.length<12){const t=queue.shift();let x,z,k=0;do{x=rnd(-52,52);z=rnd(-18,56)}while(Math.hypot(x-P.x,z-P.z)<22&&k++<20);spawn(t,x,z);qT=.6}}
@@ -382,7 +415,7 @@ function pose(dt){
   const k=1-Math.exp(-9*dt),big=P.pw==='giant'?2.300:1;P.size=lerp(P.size,big,k);P.infl=lerp(P.infl,P.pw==='balloon'?1:0,k);P.rub=lerp(P.rub,P.pw==='rubber'?1:0,k);
   const b=P.infl,w=P.rub,mv=mode==='play'?P.mov||0:0,s=Math.sin(P.walk)*mv,wob=Math.sin(time*13)*.07*w;
   hero.position.set(P.x,P.y+(P.sit?.05:0),P.z);hero.rotation.y=P.dir;hero.scale.set(P.size*(1+wob),P.size*(1-wob)*(P.slam?1.200:1),P.size*(1+wob));
-  hero.visible=!(P.inv>0&&mode==='play'&&Math.floor(time*14)%2);
+  hero.visible=!(P.bl>0&&mode==='play'&&Math.floor(time*14)%2);
   H.ball.visible=b>.03;const br=2.150*b*(1+Math.sin(time*4)*.03);H.ball.scale.set(br,br*.95,br*.95);H.torso.visible=b<.8;
   const neck=w*(.7+Math.sin(time*7)*.25);H.head.position.y=4+b*.9+neck;H.neck.scale.y=Math.max(.01,neck+.2);H.neck.position.y=4+neck/2;H.hood.visible=b<.5;
   H.head.rotation.set(P.sit?.28+Math.sin(time*1.200)*.05:0,0,Math.sin(time*7)*.12*w);H.head.scale.setScalar(1+b*.1);
@@ -411,27 +444,27 @@ function camera(dt){
   const w=innerWidth,h=innerHeight,port=h>w;if(w!==W||h!==Hh){W=w;Hh=h;ren.setPixelRatio(Math.min(devicePixelRatio||1,port?1.750:1.500));ren.setSize(w,h,false);cam.aspect=w/h;cam.fov=port?68:58;cam.updateProjectionMatrix();offs=''}
   let want=new T.Vector3(),k=1-Math.exp(-10*dt),o='';
   if(mode==='title'){const a=.35+Math.sin(time*.3)*.25;want.set(P.x+Math.sin(a)*8.500,4.200,P.z+Math.cos(a)*8.500);tgt.set(P.x,port?3.700:2.900,P.z);if(calm)k=1}
-  else if(mode==='study'){want.set(DESK.x+2.600,6.200,DESK.z-9);tgt.set(DESK.x,3.700,DESK.z);o=port?'p':'l'}
-  else{const D=(port?16.500:15)+(P.size-1)*9+(P.pw==='phage'||P.pw==='balloon'?3:0),c=Math.cos(pitch);tgt.set(P.x,P.y+4.400*P.size*.95,P.z);want.set(P.x-Math.sin(yaw)*c*D,tgt.y+Math.sin(pitch)*D,P.z-Math.cos(yaw)*c*D);want.x=clamp(want.x,-70,70);want.z=clamp(want.z,-60,70);want.y=Math.max(1,want.y);o=port||h<480?'h':''}
+  else if(mode==='study'||mode==='menu'&&from==='study'){want.set(DESK.x+3,6.600,DESK.z-(port?11.500:11));tgt.set(DESK.x,3.900,DESK.z);o='p'}
+  else{const D=(port?16.500:15)+(P.size-1)*9+(P.pw==='phage'||P.pw==='balloon'?3:0),c=Math.cos(pitch);tgt.set(P.x,P.y+4.400*P.size*.95,P.z);want.set(P.x-Math.sin(yaw)*c*D,tgt.y+Math.sin(pitch)*D,P.z-Math.cos(yaw)*c*D);want.x=clamp(want.x,-70,70);want.z=clamp(want.z,-60,70);want.y=Math.max(1,want.y);o='h'}
   eye.lerp(want,k);lk.lerp(tgt,mode==='play'?1-Math.exp(-18*dt):k);cam.position.copy(eye);if(shake>0&&!calm){shake-=dt;cam.position.x+=rnd(-1,1)*shake;cam.position.y+=rnd(-1,1)*shake}cam.lookAt(lk);
-  if(o!==offs){offs=o;if(o==='p')cam.setViewOffset(w,h,0,h*.3,w,h);else if(o==='h')cam.setViewOffset(w,h,0,h*.09,w,h);else if(o==='l')cam.setViewOffset(w,h,Math.min(w*.28,280),0,w,h);else cam.clearViewOffset()}
-  SKY.position.copy(cam.position);const cx=Math.round(P.x/2)*2,cz=Math.round(P.z/2)*2;sun.position.set(cx+36,60,cz-14);sun.target.position.set(cx,0,cz)}
+  if(o!==offs){offs=o;if(o==='p')cam.setViewOffset(w,h,0,h*(port?.1:.13),w,h);else if(o==='h')cam.setViewOffset(w,h,0,h*(port?.09:.07),w,h);else cam.clearViewOffset()}
+  SKY.position.copy(cam.position);if(snow.visible){snow.position.copy(cam.position);const a=snow.geometry.attributes.position;for(let i=1;i<a.array.length;i+=3){a.array[i]-=dt*11;if(a.array[i]<-32)a.array[i]+=64}a.needsUpdate=true}const cx=Math.round(P.x/2)*2,cz=Math.round(P.z/2)*2;sun.position.set(cx+36,60,cz-14);sun.target.position.set(cx,0,cz)}
 const v3=new T.Vector3();
 let last=performance.now(),hT=0;
 function frame(n){
   requestAnimationFrame(frame);let dt=clamp((n-last)/1000,0,.05);last=n;
-  if(mode!=='pause'){time+=dt;if(hitStop>0)hitStop-=dt;else{if(mode==='play')play(dt);pose(dt)}camera(dt)}
+  if(mode!=='pause'){time+=dt;if(hitStop>0)hitStop-=dt;else{if(mode==='play')play(dt);else if(mode==='study'||mode==='menu'&&from==='study')study(dt);if(mode!=='menu'||from==='study')pose(dt)}camera(dt)}
   ren.render(scene,cam);
   for(const m of nums)if(m.t>0){m.t-=dt;m.p.y+=dt*4;v3.copy(m.p).project(cam);const on=v3.z<1&&m.t>0;m.b.style.opacity=on?Math.min(1,m.t*3):0;if(on)m.b.style.transform=`translate(${(v3.x+1)/2*W}px,${(1-v3.y)/2*Hh}px) translate(-50%,-50%)`}
-  if((hT-=dt)<0&&mode==='play'){hT=.1;hud()}}
+  if((hT-=dt)<0&&(mode==='play'||mode==='study'||mode==='menu')){hT=.1;hud();if(tab==='gift'&&mode==='menu'){const w=giftIn(),t=w?clock(w):'Забрать';if($('do0').textContent!==t)w?txt('do0',t):fill()}}}
 
 // ---------- старт ----------
-P.hp=maxHp();const old=S.k>0||S.wave>1;
+P.hp=maxHp();const old=S.k>0||S.wave>1||S.dna>0||S.reb>0;
 $('bStart').disabled=false;$('bStart').textContent=old?'Продолжить':'Играть';$('bReset').hidden=!old;
 function begin(){wakeAudio();$('title').hidden=true;$('hud').hidden=false;wave=S.wave;home();P.hp=maxHp();P.en=maxEn();mode='play';hud();document.activeElement?.blur();
-  if(S.k===0)info('Сначала за парту','Выучи первый урок — и сможешь стать гигантом. Или сразу начинай волну.',7);else cap('Волна '+wave,1.500)}
+  if(S.k===0)info('Сначала за парту','Знания прибавляются сами, пока сидишь. На 40 знаниях откроется «Гигант».',7);else cap('Волна '+wave,1.500)}
 $('bStart').onclick=begin;
-$('bReset').onclick=()=>modal('Начать заново?','Знания, уроки и волны обнулятся.',[['Оставить','go',()=>{}],['Обнулить','soft',()=>{S=blank();save();mute();begin()}]]);
+$('bReset').onclick=()=>modal('Начать заново?','Знания, ДНК, улучшения и волны обнулятся.',[['Оставить','go',()=>{}],['Обнулить','soft',()=>{S=blank();save();mute();setWorld();begin()}]]);
 window.claude?.hot?.snapshot?.(()=>S);
 requestAnimationFrame(frame);
 /*TEST*/

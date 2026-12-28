@@ -3,39 +3,58 @@
 <head>
 <meta charset="utf-8">
 <title>Биобой</title>
-<meta name="claude:search" content="Биобой: a Russian-language 3D browser game in a blocky, Roblox-like style. A schoolboy in an olive hoodie fights waves of bacteria that evolve, studies biology lessons at a school desk to earn knowledge, and unlocks transformations such as giant, balloon and rubber body. Third-person action, educational quiz, works with touch or keyboard.">
+<meta name="claude:search" content="Биобой: a Russian-language 3D browser game in a blocky, Roblox-like style. A schoolboy in an olive hoodie fights waves of bacteria that evolve, sits at a school desk where knowledge grows automatically while biology facts appear, and unlocks transformations such as giant, balloon and rubber body. Third-person action, simulator-style menu with shop, backpack, rebirth, worlds and rewards, works with touch or keyboard.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@500;700;900&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;800;900&display=swap">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><g id="defs" stroke="#1a1c2c" stroke-width="2.500" stroke-linejoin="round" stroke-linecap="round">
+<symbol id="i-shop" viewBox="0 0 48 48"><path d="M13 20q0-15 11-15t11 15" fill="none" stroke="#1a1c2c" stroke-width="7"/><path d="M13 20q0-15 11-15t11 15" fill="none" stroke="#d6dbe8" stroke-width="3"/><path d="M4 18h40l-5 24H9z" fill="#ff5c83"/><path d="M4 18h40l-1.500 7h-37z" fill="#ff93ad"/><path d="M16 29v9M24 29v9M32 29v9" stroke="#a3123c" stroke-width="3"/></symbol>
+<symbol id="i-bag" viewBox="0 0 48 48"><path d="M18 9q0-6 6-6t6 6" fill="none" stroke-width="4"/><path d="M4 26h8v14H7q-3 0-3-4zM44 26h-8v14h5q3 0 3-4z" fill="#a83416"/><path d="M10 20Q10 7 24 7t14 13v23H10z" fill="#e4552b"/><path d="M10 20Q10 7 24 7t14 13l-3 5H13z" fill="#ff7d4d"/><path d="M16 30h16v9H16z" fill="#c8421d"/><path d="M21 21h6v8h-6z" fill="#ffe3a0"/></symbol>
+<symbol id="i-re" viewBox="0 0 48 48"><path d="M5 22Q8 6 24 6q8 0 13 6l5-4v15H27l5-5q-3-4-8-4-9 0-10 8z" fill="#f03246"/><path d="M43 26Q40 42 24 42q-8 0-13-6l-5 4V25h15l-5 5q3 4 8 4 9 0 10-8z" fill="#fff"/></symbol>
+<symbol id="i-tp" viewBox="0 0 48 48"><ellipse cx="24" cy="24" rx="16" ry="21" fill="#7a1fd6"/><ellipse cx="24" cy="24" rx="11" ry="15.500" fill="#c06bff" stroke="none"/><ellipse cx="24" cy="24" rx="6" ry="9.500" fill="#fff" stroke="none"/><path d="M6 10l1.500 3.500L11 15l-3.500 1.500L6 20l-1.500-3.500L1 15l3.500-1.500zM42 30l1.500 3.500L47 35l-3.500 1.500L42 40l-1.500-3.500L37 35l3.500-1.500z" fill="#ffe7ff" stroke-width="1.200"/></symbol>
+<symbol id="i-world" viewBox="0 0 48 48"><circle cx="24" cy="24" r="20" fill="#4cb8ff"/><path d="M9 14q6-9 15-9l3 5-6 4 2 5-7 3-1 7-6-5zM30 20l9-4q4 6 3 13l-7 9-5-5 1-6-4-4zM17 32l7 3-2 7q-6-1-8-4z" fill="#48cf5c" stroke-width="1.800"/></symbol>
+<symbol id="i-gift" viewBox="0 0 48 48"><path d="M24 15Q10 16 11 8t13 7Q37 0 38 8t-14 7" fill="#ff4a5e"/><path d="M8 23h32v20H8z" fill="#3ccb4c"/><path d="M5 15h38v9H5z" fill="#62e36e"/><path d="M20 15h8v28h-8z" fill="#ff4a5e"/></symbol>
+<symbol id="i-dna" viewBox="0 0 48 48"><circle cx="24" cy="24" r="20" fill="#35d07c"/><path d="M17 9q0 8 7 15t7 15M31 9q0 8-7 15t-7 15" fill="none" stroke="#1a1c2c" stroke-width="7"/><path d="M19 13h10M19 35h10" stroke="#1a1c2c" stroke-width="3"/><path d="M17 9q0 8 7 15t7 15M31 9q0 8-7 15t-7 15" fill="none" stroke="#fff" stroke-width="3.500"/></symbol>
+<symbol id="i-cup" viewBox="0 0 48 48"><path d="M12 10H4q0 14 12 15M36 10h8q0 14-12 15" fill="none" stroke="#1a1c2c" stroke-width="7"/><path d="M12 10H4q0 14 12 15M36 10h8q0 14-12 15" fill="none" stroke="#ffc21a" stroke-width="3"/><path d="M11 5h26v11q0 14-13 14T11 16z" fill="#ffd23a"/><path d="M21 29h6v7h-6zM14 36h20v7H14z" fill="#f0a312"/></symbol>
+<symbol id="i-book" viewBox="0 0 48 48"><path d="M24 12Q14 5 4 9v29q10-4 20 3 10-7 20-3V9q-10-4-20 3z" fill="#fff"/><path d="M24 12v29M9 17q5-1 10 2M9 25q5-1 10 2M39 17q-5-1-10 2M39 25q-5-1-10 2" fill="none" stroke="#2470e8"/></symbol>
+<symbol id="i-fist" viewBox="0 0 48 48"><path d="M8 20q0-5 5-5 1-6 6-5 3-5 7-1 5-3 7 2 7 0 7 7v10q0 13-14 13h-4Q8 41 8 30z" fill="#ffb27a"/><path d="M15 15v9M22 13v11M30 14v10M10 27h17q5 0 5 5" fill="none"/></symbol>
+<symbol id="i-heart" viewBox="0 0 48 48"><path d="M24 43Q4 29 4 17 4 6 14 6q7 0 10 7 3-7 10-7 10 0 10 11 0 12-20 26z" fill="#ff3e58"/><path d="M11 17q0-4 4-4" fill="none" stroke="#fff" stroke-width="3.500"/></symbol>
+<symbol id="i-bolt" viewBox="0 0 48 48"><path d="M28 3L8 27h13l-3 18 22-26H26z" fill="#ffd23a"/></symbol>
+</g></defs></svg>
 <canvas id="c" aria-label="Игровое поле"></canvas>
 <div id="nums" aria-hidden="true"></div>
 
 <div id="hud" hidden>
-  <div id="stats">
-    <div class="bar hp"><i id="hpFill"></i><span id="hpTxt"></span></div>
-    <div class="bar en"><i id="enFill"></i><span id="enTxt"></span></div>
-    <div class="bar kn"><i id="knFill"></i><span id="knTxt"></span></div>
+  <div id="counts">
+    <div><svg viewBox="0 0 48 48"><use href="#i-dna"/></svg><b id="cDna">0</b></div>
+    <div><svg viewBox="0 0 48 48"><use href="#i-cup"/></svg><b id="cWin">0</b></div>
   </div>
-  <div id="right">
-    <div id="tools">
-      <button id="bSound" aria-label="Звук"><svg viewBox="0 0 24 24"><path d="M3 9v6h4l6 5V4L7 9z"/><path class="wave" d="M16 8q4 4 0 8M18.500 5.500q7 6.500 0 13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
-      <button id="bPause" aria-label="Пауза"><svg viewBox="0 0 24 24"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg></button>
-    </div>
-    <div id="wave"></div>
+  <div id="tools">
+    <button id="bSound" aria-label="Звук"><svg viewBox="0 0 24 24"><path d="M3 9v6h4l6 5V4L7 9z"/><path class="wave" d="M16 8q4 4 0 8M18.500 5.500q7 6.500 0 13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
+    <button id="bPause" aria-label="Пауза"><svg viewBox="0 0 24 24"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg></button>
   </div>
+  <div id="hint"></div>
   <div id="bossBar" hidden><b>Супербактерия</b><div class="bar hp"><i id="bossFill"></i></div></div>
-  <div id="actions">
-    <button id="bDesk">Учиться за партой</button>
-    <button id="bWave">Начать волну</button>
+  <div id="menu"></div>
+  <div id="side">
+    <div id="rate"><small>Знаний в секунду</small><div class="stud"><b id="rateN">1</b></div></div>
+    <button class="stud blue" id="bDesk">Учиться</button>
+    <button class="stud gold" id="bWave">Волна 1</button>
   </div>
   <div id="stick"><i></i></div>
   <div id="btns">
     <button id="bJump" aria-label="Прыжок"><svg viewBox="0 0 24 24"><path d="M12 3l8 9h-5v8H9v-8H4z"/></svg></button>
     <button id="bHit" aria-label="Удар"><svg viewBox="0 0 24 24"><path d="M5 10V7a2 2 0 0 1 4 0V5a2 2 0 0 1 4 0v1a2 2 0 0 1 4 0v2a2 2 0 0 1 3 1v5c0 4-3 7-7 7h-2c-4 0-7-3-7-6v-3a2 2 0 0 1 1-2z"/></svg></button>
   </div>
-  <div id="powers"></div>
+  <div id="bottom">
+    <div id="fact"><b></b><span></span></div>
+    <b id="knTxt"></b>
+    <div id="vit"><div class="bar hp"><i id="hpFill"></i><span id="hpTxt"></span></div><div class="bar en"><i id="enFill"></i><span id="enTxt"></span></div></div>
+    <div id="level" class="stud"><i id="knFill"></i><span id="lvTxt"></span><span id="lvNum"></span></div>
+    <div id="powers"></div>
+  </div>
 </div>
 
 <div id="cap" role="status"></div>
@@ -43,13 +62,13 @@
 
 <section id="title">
   <h1>Биобой</h1>
-  <p>Бактерии захватили город и эволюционируют. Дерись, учи биологию за партой и превращайся.</p>
-  <button class="big" id="bStart" disabled>Загрузка…</button>
+  <p>Бактерии захватили город и эволюционируют. Садись за парту, копи знания и превращайся.</p>
+  <button class="big stud gold" id="bStart" disabled>Загрузка…</button>
   <button class="link" id="bReset" hidden>Начать заново</button>
   <p id="keys">WASD — бег, мышь — камера, пробел — прыжок, F или клик — удар, 1–6 — превращения, E — парта</p>
 </section>
 
-<section id="study" class="panel" hidden><div id="sBody"></div></section>
+<section id="shop" class="panel" hidden><header class="stud"><h2 id="shTitle"></h2><button id="shX" aria-label="Закрыть"><svg viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19" stroke="currentColor" stroke-width="5" stroke-linecap="round"/></svg></button></header><div id="shBody"></div></section>
 <section id="modal" class="panel" hidden><div id="mBody"></div></section>
 
 <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
