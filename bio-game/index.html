@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Биобой</title>
-<meta name="claude:search" content="Биобой: a Russian-language 3D browser game in a blocky, Roblox-like style. A schoolboy in an olive hoodie fights waves of bacteria that evolve, sits at a school desk where knowledge grows automatically while biology facts appear, and unlocks transformations such as giant, balloon and rubber body. Third-person action, simulator-style menu with shop, backpack, rebirth, worlds and rewards, works with touch or keyboard.">
+<meta name="claude:search" content="Биобой: a Russian-language 3D browser game in a blocky, Roblox-like style. A schoolboy in an olive hoodie fights waves of bacteria that evolve, trains automatically on ten stations, from a school desk and treadmill to a punching bag and trampoline, while biology facts appear, and unlocks transformations such as giant, balloon and rubber body. Third-person action, a detailed studded town with portal, prize wheel and chest, a simulator-style menu with shop, backpack, rebirth, worlds and rewards, works with touch or keyboard.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;800;900&display=swap">
 <link rel="stylesheet" href="style.css">
@@ -22,6 +22,9 @@
 <symbol id="i-fist" viewBox="0 0 48 48"><path d="M8 20q0-5 5-5 1-6 6-5 3-5 7-1 5-3 7 2 7 0 7 7v10q0 13-14 13h-4Q8 41 8 30z" fill="#ffb27a"/><path d="M15 15v9M22 13v11M30 14v10M10 27h17q5 0 5 5" fill="none"/></symbol>
 <symbol id="i-heart" viewBox="0 0 48 48"><path d="M24 43Q4 29 4 17 4 6 14 6q7 0 10 7 3-7 10-7 10 0 10 11 0 12-20 26z" fill="#ff3e58"/><path d="M11 17q0-4 4-4" fill="none" stroke="#fff" stroke-width="3.500"/></symbol>
 <symbol id="i-bolt" viewBox="0 0 48 48"><path d="M28 3L8 27h13l-3 18 22-26H26z" fill="#ffd23a"/></symbol>
+<symbol id="i-shoe" viewBox="0 0 48 48"><path d="M5 14q6 5 12 0l12 13q4 3 12 4 4 1 4 6H5z" fill="#2fb4ff"/><path d="M3 36h42v6H3z" fill="#fff"/><path d="M20 21l5-4M24 26l5-4" stroke="#fff" stroke-width="3"/></symbol>
+<symbol id="i-up" viewBox="0 0 48 48"><path d="M24 3l18 19H31v10H17V22H6z" fill="#5fe06a"/><path d="M12 38h24M12 44h24" stroke-width="4"/></symbol>
+<symbol id="i-shield" viewBox="0 0 48 48"><path d="M24 4l18 6v13q0 14-18 22Q6 37 6 23V10z" fill="#3f8cff"/><path d="M24 4l18 6v13q0 14-18 22z" fill="#79b4ff"/></symbol>
 </g></defs></svg>
 <canvas id="c" aria-label="Игровое поле"></canvas>
 <div id="nums" aria-hidden="true"></div>
@@ -30,6 +33,7 @@
   <div id="counts">
     <div><svg viewBox="0 0 48 48"><use href="#i-dna"/></svg><b id="cDna">0</b></div>
     <div><svg viewBox="0 0 48 48"><use href="#i-cup"/></svg><b id="cWin">0</b></div>
+    <div><svg viewBox="0 0 48 48"><use href="#i-re"/></svg><b id="cReb">0</b></div>
   </div>
   <div id="tools">
     <button id="bSound" aria-label="Звук"><svg viewBox="0 0 24 24"><path d="M3 9v6h4l6 5V4L7 9z"/><path class="wave" d="M16 8q4 4 0 8M18.500 5.500q7 6.500 0 13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
@@ -39,7 +43,7 @@
   <div id="bossBar" hidden><b>Супербактерия</b><div class="bar hp"><i id="bossFill"></i></div></div>
   <div id="menu"></div>
   <div id="side">
-    <div id="rate"><small>Знаний в секунду</small><div class="stud"><b id="rateN">1</b></div></div>
+    <div id="rate"><small id="rateL">Знаний в сек.</small><div class="stud"><b id="rateN">1</b></div></div>
     <button class="stud blue" id="bDesk">Учиться</button>
     <button class="stud gold" id="bWave">Волна 1</button>
   </div>
@@ -73,6 +77,7 @@
 
 <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
 <script src="lessons.js"></script>
+<script src="world.js"></script>
 <script src="game.js"></script>
 </body>
 </html>
